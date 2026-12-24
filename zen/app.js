@@ -111,9 +111,9 @@ precision mediump float;
 #endif
 varying mediump vec2 vUv;
 varying mediump vec2 vP;
-uniform sampler2D uNoise;
 uniform float uT;
-uniform float uBreath;
+uniform float uLevel;
+uniform float uBass;
 uniform float uDensity;
 uniform vec2 uRc;
 uniform vec2 uRs;
@@ -122,20 +122,35 @@ uniform vec3 uA;
 uniform vec3 uB;
 uniform vec3 uC;
 uniform vec3 uD;
-uniform vec3 uW;
+uniform vec4 uW;
 uniform float uCenter;
 
-// 2-octave 2D noise via hardware GL_LINEAR texture lookups (replaces 48 sin() ALU calls)
-vec2 fbm2v(vec2 p) {
-  vec2 v = texture2D(uNoise, p).rg * 0.68;
-  v += texture2D(uNoise, p * 2.03 + vec2(0.37, 0.71)).rg * 0.32;
-  return v;
+float hash(vec2 p) {
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+#else
+  return fract(sin(dot(mod(p, 32.0), vec2(3.41, 5.79))) * 97.41);
+#endif
 }
 
-float fbm2(vec2 p) {
-  float v = texture2D(uNoise, p).b * 0.68;
-  v += texture2D(uNoise, p * 2.03 + vec2(0.19, 0.53)).b * 0.32;
-  return v;
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 3; i++) {
+    v += a * noise(p);
+    p = m * p;
+    a *= 0.45;
+  }
+  return v / 0.84;
 }
 
 vec3 ramp(float t) {
@@ -153,10 +168,9 @@ void main() {
   float t = uT;
   vec2 p = vP;
 
-  // Scale into 64x64 tileable noise texture space (~1.25 texels per unit)
-  vec2 q = fbm2v(p * 0.022 + vec2(t * 0.0012, -t * 0.001));
-  vec2 w = p + (q - 0.5) * (0.42 + uBreath * 0.24);
-  float n = fbm2(w * 0.026 + vec2(t * 0.0007, t * 0.0005));
+  vec2 q = vec2(fbm(p * 1.25 + vec2(0.0, t * 0.07)), fbm(p * 1.25 + vec2(5.2, -t * 0.06)));
+  vec2 w = p + (q - 0.5) * (0.42 + uLevel * 0.36);
+  float n = fbm(w * 1.45 + t * 0.035);
 
   float h = uCenter * (1.0 - length(w) * 2.1 + (n - 0.5) * 0.25);
 
@@ -168,22 +182,23 @@ void main() {
   if (uW.y > 0.01) {
     float d1 = length((w - uRc) * uRs);
     float d2 = length((w + uRc) * uRs);
-    float hR = max(1.0 - d1 * 1.3, 1.0 - d2 * 1.3) + (n - 0.5) * 0.14 - uBreath * 0.025;
+    float hR = max(1.0 - d1 * 1.3, 1.0 - d2 * 1.3) + (n - 0.5) * 0.14 - uBass * 0.05;
     h += uW.y * hR;
   }
 
-  if (uW.z > 0.01) {
+  if (uW.z > 0.01 || uW.w > 0.01) {
     vec2 c = vec2(0.2, 0.42);
     vec2 dv = w - c;
     float r = length(dv);
     float ang = atan(dv.y, dv.x) + r * 3.2 - t * 0.12;
     vec2 sw = c + r * vec2(cos(ang), sin(ang));
     float mask = smoothstep(0.12, 0.6, length(w * vec2(0.5, 1.0)));
-    float hS = (fbm2(sw * 0.024 + vec2(0.41, 0.17)) * 1.25 - 0.1 + abs(w.y) * 0.3) * mask;
-    h += uW.z * hS;
+    float hS = (fbm(sw * 1.35 + 3.0) * 1.25 - 0.1 + abs(w.y) * 0.3) * mask;
+    float hF = (n * 1.35 - 0.1) * (0.15 + 0.85 * mask);
+    h += uW.z * hS + uW.w * hF;
   }
 
-  h += uBreath * 0.20 * smoothstep(0.0, 0.3, h);
+  h += (uLevel * 0.22 + uBass * 0.12) * smoothstep(0.0, 0.3, h);
 
   float band = fract(h * uDensity - t * 0.07);
   float amp = smoothstep(0.06, 0.42, h);
@@ -203,7 +218,6 @@ class TopoBackdrop {
     this.cur = this.target.slice();
     this.batterySaver = false;
     this.glReady = false;
-    this.sessionRunning = false;
     this.setBatterySaver(batterySaver);
   }
 
@@ -301,9 +315,9 @@ class TopoBackdrop {
     const u = (name) => gl.getUniformLocation(prog, name);
     const uni = {
       asp: u('uAsp'),
-      noise: u('uNoise'),
       t: u('uT'),
-      breath: u('uBreath'),
+      level: u('uLevel'),
+      bass: u('uBass'),
       density: u('uDensity'),
       rc: u('uRc'),
       rs: u('uRs'),
@@ -316,40 +330,12 @@ class TopoBackdrop {
       center: u('uCenter')
     };
 
-    // Upload a tiny 64x64 tileable RGBA noise texture so GPU hardware GL_LINEAR
-    // interpolation replaces 48 sin() calls per pixel.
-    const texSize = 64;
-    const pixels = new Uint8Array(texSize * texSize * 4);
-    let seed = 1337;
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647;
-      return ((seed - 1) / 2147483646) * 255;
-    };
-    for (let i = 0; i < pixels.length; i += 4) {
-      pixels[i] = rand() | 0;
-      pixels[i + 1] = rand() | 0;
-      pixels[i + 2] = rand() | 0;
-      pixels[i + 3] = 255;
-    }
-    const tex = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, texSize, texSize, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-    gl.uniform1i(uni.noise, 0);
-
-    const compactDisplay = window.matchMedia('(pointer: coarse), (max-width: 720px)');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let needsResize = true;
     const syncSize = () => {
       const cw = Math.max(1, this.canvas.clientWidth);
       const ch = Math.max(1, this.canvas.clientHeight);
-      // Extra detail for the mist, but keep the pixel budget independent of device pixel ratio.
-      const maxDim = compactDisplay.matches ? 192 : 256;
-      const scale = Math.min(1, maxDim / Math.max(cw, ch));
+      const scale = Math.min(0.6, 1100 / cw);
       const bufW = Math.max(1, Math.round(cw * scale));
       const bufH = Math.max(1, Math.round(ch * scale));
       if (this.canvas.width !== bufW || this.canvas.height !== bufH) {
@@ -369,61 +355,57 @@ class TopoBackdrop {
     };
     let lastDraw = null;
     let driftTime = 0;
-    let timerId = null;
+    let frameId = null;
     const canDraw = () => !document.hidden && !this.batterySaver;
 
-    const frame = () => {
-      timerId = null;
+    const frame = (now) => {
+      frameId = null;
       if (!canDraw()) return;
       if (needsResize) {
         syncSize();
         needsResize = false;
       }
 
-      const now = performance.now();
-      const elapsed = lastDraw === null ? 0 : Math.min(0.25, (now - lastDraw) / 1000);
+      const elapsed = lastDraw === null ? 0 : Math.max(0, Math.min(0.25, (now - lastDraw) / 1000));
       lastDraw = now;
       const still = reducedMotion.matches;
       const firstDraw = !this.canvas.hasAttribute('data-ready');
-      const blend = still || firstDraw ? 1 : 1 - Math.exp(-elapsed / 0.5);
+      const blend = still || firstDraw ? 1 : 1 - Math.exp(-elapsed / 0.47);
       for (let i = 0; i < this.cur.length; i++) {
         this.cur[i] += (this.target[i] - this.cur[i]) * blend;
       }
       if (still) {
         this.breathEnergy = 0.25;
       } else {
-        this.breathEnergy += (this.targetBreathEnergy - this.breathEnergy) * (1 - Math.exp(-elapsed / 0.3));
+        this.breathEnergy += (this.targetBreathEnergy - this.breathEnergy) * (1 - Math.exp(-elapsed / 0.23));
         driftTime += elapsed * this.cur[21];
       }
 
       gl.uniform1f(uni.t, driftTime);
-      gl.uniform1f(uni.breath, this.breathEnergy);
+      gl.uniform1f(uni.level, this.breathEnergy * 0.65);
+      gl.uniform1f(uni.bass, this.breathEnergy * 0.5);
       gl.uniform3f(uni.bg, this.cur[0], this.cur[1], this.cur[2]);
       gl.uniform3f(uni.a, this.cur[3], this.cur[4], this.cur[5]);
       gl.uniform3f(uni.b, this.cur[6], this.cur[7], this.cur[8]);
       gl.uniform3f(uni.c, this.cur[9], this.cur[10], this.cur[11]);
       gl.uniform3f(uni.d, this.cur[12], this.cur[13], this.cur[14]);
-      gl.uniform3f(uni.w, this.cur[15], this.cur[16], this.cur[17]);
+      gl.uniform4f(uni.w, this.cur[15], this.cur[16], this.cur[17], this.cur[18]);
       gl.uniform1f(uni.center, this.cur[19]);
       gl.uniform1f(uni.density, this.cur[20]);
 
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (firstDraw) this.canvas.dataset.ready = '';
-      if (!still) {
-        // The soft backdrop doesn't need a callback on every screen refresh.
-        const interval = 1000 / (this.sessionRunning ? 12 : 8);
-        this.requestBackdrop(Math.max(0, interval - (performance.now() - now)));
-      }
+      if (!still) this.requestBackdrop();
     };
 
-    this.requestBackdrop = (delay = 0) => {
-      if (canDraw() && timerId === null) {
-        timerId = window.setTimeout(frame, delay);
+    this.requestBackdrop = () => {
+      if (canDraw() && frameId === null) {
+        frameId = requestAnimationFrame(frame);
       }
     };
     this.stopBackdrop = () => {
-      window.clearTimeout(timerId);
-      timerId = null;
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      frameId = null;
       lastDraw = null;
     };
 
@@ -432,7 +414,6 @@ class TopoBackdrop {
       this.requestBackdrop();
     };
     window.addEventListener('resize', resizeBackdrop, { passive: true });
-    compactDisplay.addEventListener?.('change', resizeBackdrop);
     reducedMotion.addEventListener?.('change', () => {
       this.stopBackdrop();
       this.requestBackdrop();
@@ -977,7 +958,6 @@ class ZenStillwater {
 
   renderBreathing(state) {
     const { running, pattern, phase, phaseIndex, progress, remainingPhase, orbScale, cyclesCompleted, totalElapsed, multiplier } = state;
-    this.topo.sessionRunning = running;
 
     this.ensureHaloGeometry(pattern.phases);
 
