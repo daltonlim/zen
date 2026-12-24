@@ -696,6 +696,11 @@ body[data-battery-saver="1"] .grain {
   min-height: 1.45em;
 }
 
+.zen-core .phase-word,
+.zen-core .hint {
+  opacity: var(--cue-opacity, 1);
+}
+
 body[data-view="exercises"] .player {
   overflow-y: auto;
 }
@@ -715,11 +720,6 @@ body[data-view="exercises"] .zen-core {
 body[data-view="exercises"] .zen-core .hint {
   min-height: 4.35em;
   color: inherit;
-}
-
-body[data-view="exercises"] .phase-word,
-body[data-view="exercises"] .zen-core .hint {
-  opacity: var(--cue-opacity, 1);
 }
 
 .exercise-note {
@@ -974,8 +974,8 @@ body[data-view="exercises"] .zen-core .hint {
   .zen-sanctuary.is-idle .halo-pearl-aura {
     animation: none;
   }
-  body[data-view="exercises"] .phase-word,
-  body[data-view="exercises"] .zen-core .hint {
+  .zen-core .phase-word,
+  .zen-core .hint {
     opacity: 1;
   }
 }

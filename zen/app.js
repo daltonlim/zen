@@ -1140,19 +1140,18 @@ class ZenStillwater {
     const phaseHint = isIdle ? (pattern.ready || 'Tap to begin') : phase.hint;
     const toggleText = isIdle ? 'Begin' : (running ? 'Pause' : 'Resume');
 
-    if (this.exerciseView) {
-      if (prev.phaseWord !== phaseWord || prev.phaseHint !== phaseHint) {
-        d.exerciseCue.textContent = `${phaseWord}. ${phaseHint}`;
-      }
-      const fadeWindow = Math.min(0.35, phase.duration / 4);
-      const opacity = running && !isEink && !this.reducedMotion.matches
-        ? Math.min(1, (phase.duration - remainingPhase) / fadeWindow, remainingPhase / fadeWindow)
-        : 1;
-      const cueOpacity = Math.max(0, opacity).toFixed(2);
-      if (prev.cueOpacity !== cueOpacity) {
-        d.hero.style.setProperty('--cue-opacity', cueOpacity);
-        prev.cueOpacity = cueOpacity;
-      }
+    if (this.exerciseView && (prev.phaseWord !== phaseWord || prev.phaseHint !== phaseHint)) {
+      d.exerciseCue.textContent = `${phaseWord}. ${phaseHint}`;
+    }
+
+    const fadeWindow = Math.min(0.35, phase.duration / 4);
+    const opacity = running && !isEink && !this.reducedMotion.matches
+      ? Math.min(1, (phase.duration - remainingPhase) / fadeWindow, remainingPhase / fadeWindow)
+      : 1;
+    const cueOpacity = Math.max(0, opacity).toFixed(2);
+    if (prev.cueOpacity !== cueOpacity) {
+      d.hero.style.setProperty('--cue-opacity', cueOpacity);
+      prev.cueOpacity = cueOpacity;
     }
 
     if (prev.phaseWord !== phaseWord) { d.phaseWord.textContent = phaseWord; prev.phaseWord = phaseWord; }
