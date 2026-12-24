@@ -448,6 +448,8 @@ class TopoBackdrop {
 
 /* ---------- Zen Mode App Controller ---------- */
 
+const ZEN_PATTERN_IDS = ['box', '478', 'sigh', 'calm46', 'coherent'];
+
 const SIMPLE_TRACKS = MUSIC_TRACKS.map((t) => ({
   id: t.id,
   name: t.id === 'silence' ? 'Nature Only' : t.name,
@@ -556,7 +558,7 @@ class ZenStillwater {
         this.topo.setPalette(savedPalette);
       }
       const savedPattern = localStorage.getItem('stillwater_breath_pattern');
-      if (savedPattern && ['box', '478', 'sigh', 'calm46', 'coherent'].includes(savedPattern)) {
+      if (ZEN_PATTERN_IDS.includes(savedPattern)) {
         this.breathing.setPattern(savedPattern);
       }
       const savedMult = Number(localStorage.getItem('stillwater_breath_multiplier'));
@@ -580,6 +582,11 @@ class ZenStillwater {
         this.audio.setChimeStyle(savedChimeStyle);
       }
     } catch (_) {}
+
+    const linkedPattern = new URLSearchParams(window.location.search).get('pattern');
+    if (ZEN_PATTERN_IDS.includes(linkedPattern)) {
+      this.breathing.setPattern(linkedPattern);
+    }
 
     this.renderSoundMenuList();
     this.renderChimeStyleChips();
