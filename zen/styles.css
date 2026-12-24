@@ -925,14 +925,65 @@ body[data-view="exercises"] .zen-core .hint {
   cursor: not-allowed;
 }
 
+.pace-picker {
+  position: relative;
+}
+
 .pace-readout {
+  min-height: 32px;
   min-width: 48px;
+  border-radius: 999px;
   text-align: center;
   font-size: 12.5px;
   font-weight: 500;
   letter-spacing: 0.05em;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
+}
+
+.pace-readout:hover,
+.pace-readout[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+}
+
+.pace-readout:focus-visible,
+.pace-slider-row input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.pace-popover {
+  position: absolute;
+  z-index: 1;
+  bottom: 100%;
+  right: -36px;
+  width: min(224px, calc(100vw - 32px));
+  padding-bottom: 8px;
+}
+
+.pace-slider-panel {
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 16px;
+  background: #111c1b;
+  color: #f4f7f6;
+  font-size: 12px;
+}
+
+.pace-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pace-slider-row input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: ew-resize;
 }
 
 /* ---------- Keyboard Hints ---------- */
@@ -966,6 +1017,11 @@ body[data-view="exercises"] .zen-core .hint {
 }
 
 @media (max-width: 720px) {
+  .pace-popover {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
   .bottombar {
     justify-content: center;
     padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
@@ -1181,6 +1237,12 @@ body[data-eink="1"] .pace-btn {
   background: #eceae2;
   color: #111111;
   border: 1px solid #111111;
+}
+
+body[data-eink="1"] .pace-slider-panel {
+  border-color: #111;
+  background: #f8f7f3;
+  color: #111;
 }
 
 body[data-eink="1"] .pace-btn:hover:not(:disabled) {

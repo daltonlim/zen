@@ -14,7 +14,7 @@
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./zen/styles.css?v=20261225d" />
+    <link rel="stylesheet" href="./zen/styles.css?v=20261225e" />
   </head>
   <body data-palette="jade">
     <div class="player" id="player">
@@ -176,7 +176,21 @@
 
         <div class="pace-pill" role="group" aria-label="Pace multiplier">
           <button class="pace-btn" id="btn-pace-down" aria-label="Slower pace">−</button>
-          <span class="pace-readout" id="pace-readout">1×</span>
+          <div class="pace-picker" id="pace-picker">
+            <button type="button" class="pace-readout" id="pace-toggle" aria-label="Adjust breathing pace: 1×" aria-expanded="false" aria-controls="pace-popover">
+              <span id="pace-readout">1×</span>
+            </button>
+            <div class="pace-popover" id="pace-popover" hidden>
+              <div class="pace-slider-panel">
+                <label for="pace-slider">Breathing pace</label>
+                <div class="pace-slider-row">
+                  <span aria-hidden="true">0.5×</span>
+                  <input type="range" id="pace-slider" min="0.5" max="2.5" step="0.25" value="1" aria-valuetext="1×" />
+                  <span aria-hidden="true">2.5×</span>
+                </div>
+              </div>
+            </div>
+          </div>
           <button class="pace-btn" id="btn-pace-up" aria-label="Faster pace">+</button>
         </div>
       </footer>
@@ -186,6 +200,6 @@
       </div>
     </div>
 
-    <script type="module" src="./zen/app.js?v=20261225d"></script>
+    <script type="module" src="./zen/app.js?v=20261225e"></script>
   </body>
 </html>

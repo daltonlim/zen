@@ -494,6 +494,8 @@ class ZenStillwater {
       btnReset: $('#btn-reset'),
       patternButtons: $$('#pattern-tabs [data-pattern]'),
       paceReadout: $('#pace-readout'),
+      paceToggle: $('#pace-toggle'),
+      paceSlider: $('#pace-slider'),
       btnPaceDown: $('#btn-pace-down'),
       btnPaceUp: $('#btn-pace-up')
     };
@@ -665,18 +667,18 @@ class ZenStillwater {
     $('#btn-sound-menu').setAttribute('aria-expanded', String(open));
   }
 
-  bindUI() {
-    const toggle = () => this.breathing.toggle();
   selectPattern(id) {
     this.breathing.setPattern(id, { includeOptionalPhases: this.dom.includeLowerTeeth.checked });
   }
 
+  bindUI() {
+    const toggle = () => this.breathing.toggle();
     $('#btn-toggle').addEventListener('click', toggle);
     $('#breath-hero').addEventListener('click', toggle);
     $('#btn-reset').addEventListener('click', () => this.breathing.reset());
+    this.dom.includeLowerTeeth.addEventListener('change', () => this.selectPattern('teeth-tracing'));
 
     // Pattern pills
-    this.dom.includeLowerTeeth.addEventListener('change', () => this.selectPattern('teeth-tracing'));
     $('#pattern-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-pattern]');
       if (!btn) return;
@@ -696,6 +698,33 @@ class ZenStillwater {
     });
     $('#btn-pace-up').addEventListener('click', () => {
       this.breathing.stepMultiplier(0.25);
+      persistMult();
+    });
+
+    const pacePicker = $('#pace-picker');
+    const pacePopover = $('#pace-popover');
+    const { paceToggle, paceSlider } = this.dom;
+    let pacePinned = false;
+    const setPaceOpen = (open) => {
+      if (!open) pacePinned = false;
+      pacePopover.hidden = !open;
+      paceToggle.setAttribute('aria-expanded', String(open));
+    };
+    pacePicker.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') setPaceOpen(true);
+    });
+    pacePicker.addEventListener('pointerleave', () => {
+      if (!pacePinned && !pacePopover.contains(document.activeElement)) setPaceOpen(false);
+    });
+    pacePicker.addEventListener('focusout', (e) => {
+      if (!pacePicker.contains(e.relatedTarget)) setPaceOpen(false);
+    });
+    paceToggle.addEventListener('click', () => {
+      pacePinned = !pacePinned;
+      setPaceOpen(pacePinned);
+    });
+    paceSlider.addEventListener('input', () => {
+      this.breathing.setMultiplier(paceSlider.valueAsNumber);
       persistMult();
     });
 
@@ -759,6 +788,7 @@ class ZenStillwater {
       if (!e.target.closest('#sound-picker-wrap')) {
         this.setSoundMenuOpen(false);
       }
+      if (!pacePicker.contains(e.target)) setPaceOpen(false);
     });
 
     // Zen palette switcher (exits E-Ink if active, otherwise cycles jade -> lotus -> sand -> sea)
@@ -815,9 +845,13 @@ class ZenStillwater {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         this.setSoundMenuOpen(false);
+        if (pacePopover.contains(document.activeElement)) paceToggle.focus();
+        setPaceOpen(false);
         return;
       }
+      if (e.target === paceSlider) return;
       if (e.code === 'Space') {
+        if (paceToggle.contains(e.target)) return;
         if (this.exerciseView && e.target.closest('button, a, input')) return;
         e.preventDefault();
         toggle();
@@ -1180,6 +1214,9 @@ class ZenStillwater {
 
     if (prev.multiplier !== multiplier) {
       d.paceReadout.textContent = `${multiplier}×`;
+      d.paceToggle.setAttribute('aria-label', `Adjust breathing pace: ${multiplier}×`);
+      d.paceSlider.value = multiplier;
+      d.paceSlider.setAttribute('aria-valuetext', `${multiplier}×`);
       d.btnPaceDown.disabled = multiplier <= 0.5;
       d.btnPaceUp.disabled = multiplier >= 2.5;
       prev.multiplier = multiplier;
