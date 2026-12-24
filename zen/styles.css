@@ -892,14 +892,55 @@ body[data-view="exercises"] .zen-core .hint {
   border-color: transparent;
 }
 
+.pace-picker {
+  position: relative;
+  flex: 0 0 130px;
+  height: 42px;
+}
+
 .pace-pill {
-  display: inline-flex;
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
   align-items: center;
   gap: 4px;
   padding: 4px;
+  overflow: hidden;
   border-radius: 999px;
   background: rgba(8, 12, 14, 0.56);
   border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: width 0.24s ease, height 0.24s ease, border-radius 0.24s ease, background 0.24s ease;
+}
+
+.pace-pill.is-open {
+  width: min(244px, calc(100vw - 32px));
+  height: 90px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 28px 1fr;
+  gap: 0;
+  padding: 6px 14px 8px;
+  border-radius: 28px;
+  background: #111c1b;
+}
+
+.pace-label,
+.pace-pill.is-open > .pace-btn {
+  display: none;
+}
+
+.pace-pill.is-open .pace-label {
+  display: inline;
+  margin-inline-end: 4px;
+  color: #f4f7f6;
+}
+
+.pace-pill.is-open .pace-readout {
+  min-height: 28px;
+  justify-self: center;
+  padding-inline: 8px;
 }
 
 .pace-btn {
@@ -925,10 +966,6 @@ body[data-view="exercises"] .zen-core .hint {
   cursor: not-allowed;
 }
 
-.pace-picker {
-  position: relative;
-}
-
 .pace-readout {
   min-height: 32px;
   min-width: 48px;
@@ -941,49 +978,82 @@ body[data-view="exercises"] .zen-core .hint {
   color: var(--ink);
 }
 
-.pace-readout:hover,
-.pace-readout[aria-expanded="true"] {
+.pace-readout:hover {
   background: color-mix(in srgb, var(--ink) 13%, transparent);
 }
 
 .pace-readout:focus-visible,
-.pace-slider-row input:focus-visible {
+.pace-slider-panel input:focus-visible {
   outline: 2px solid var(--ink);
-  outline-offset: 3px;
-}
-
-.pace-popover {
-  position: absolute;
-  z-index: 1;
-  bottom: 100%;
-  right: -36px;
-  width: min(224px, calc(100vw - 32px));
-  padding-bottom: 8px;
+  outline-offset: 2px;
 }
 
 .pace-slider-panel {
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 16px;
-  background: #111c1b;
-  color: #f4f7f6;
-  font-size: 12px;
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  color: #d3e2dd;
+  animation: pace-slider-enter 0.16s ease 0.08s both;
 }
 
-.pace-slider-row {
+.pace-slider-panel[hidden] {
+  display: none;
+}
+
+@keyframes pace-slider-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.pace-slider-limits {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
+  justify-content: space-between;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
-.pace-slider-row input {
-  flex: 1;
-  min-width: 0;
+.pace-slider-panel input {
+  appearance: none;
+  width: 100%;
+  height: 24px;
   margin: 0;
-  accent-color: var(--ink);
+  background: transparent;
   cursor: ew-resize;
+}
+
+.pace-slider-panel input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--ink) var(--pace-fill, 25%), #617872 var(--pace-fill, 25%));
+}
+
+.pace-slider-panel input::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.pace-slider-panel input::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: #617872;
+}
+
+.pace-slider-panel input::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ink);
+}
+
+.pace-slider-panel input::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
 }
 
 /* ---------- Keyboard Hints ---------- */
@@ -1017,10 +1087,10 @@ body[data-view="exercises"] .zen-core .hint {
 }
 
 @media (max-width: 720px) {
-  .pace-popover {
+  .pace-pill {
     right: auto;
     left: 50%;
-    transform: translateX(-50%);
+    translate: -50% 0;
   }
   .bottombar {
     justify-content: center;
@@ -1087,6 +1157,12 @@ body[data-view="exercises"] .zen-core .hint {
   .zen-core .phase-word,
   .zen-core .hint {
     opacity: 1;
+  }
+  .pace-pill {
+    transition: none;
+  }
+  .pace-slider-panel {
+    animation: none;
   }
 }
 
@@ -1239,9 +1315,12 @@ body[data-eink="1"] .pace-btn {
   border: 1px solid #111111;
 }
 
-body[data-eink="1"] .pace-slider-panel {
-  border-color: #111;
+body[data-eink="1"] .pace-pill.is-open {
   background: #f8f7f3;
+}
+
+body[data-eink="1"] .pace-pill .pace-label,
+body[data-eink="1"] .pace-slider-panel {
   color: #111;
 }
 

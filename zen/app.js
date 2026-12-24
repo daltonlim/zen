@@ -702,19 +702,21 @@ class ZenStillwater {
     });
 
     const pacePicker = $('#pace-picker');
-    const pacePopover = $('#pace-popover');
+    const pacePill = $('#pace-pill');
+    const paceSliderPanel = $('#pace-slider-panel');
     const { paceToggle, paceSlider } = this.dom;
     let pacePinned = false;
     const setPaceOpen = (open) => {
       if (!open) pacePinned = false;
-      pacePopover.hidden = !open;
+      pacePill.classList.toggle('is-open', open);
+      paceSliderPanel.hidden = !open;
       paceToggle.setAttribute('aria-expanded', String(open));
     };
-    pacePicker.addEventListener('pointerenter', (e) => {
+    paceToggle.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'mouse') setPaceOpen(true);
     });
     pacePicker.addEventListener('pointerleave', () => {
-      if (!pacePinned && !pacePopover.contains(document.activeElement)) setPaceOpen(false);
+      if (!pacePinned && document.activeElement !== paceSlider) setPaceOpen(false);
     });
     pacePicker.addEventListener('focusout', (e) => {
       if (!pacePicker.contains(e.relatedTarget)) setPaceOpen(false);
@@ -845,7 +847,7 @@ class ZenStillwater {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         this.setSoundMenuOpen(false);
-        if (pacePopover.contains(document.activeElement)) paceToggle.focus();
+        if (document.activeElement === paceSlider) paceToggle.focus();
         setPaceOpen(false);
         return;
       }
@@ -1217,6 +1219,9 @@ class ZenStillwater {
       d.paceToggle.setAttribute('aria-label', `Adjust breathing pace: ${multiplier}×`);
       d.paceSlider.value = multiplier;
       d.paceSlider.setAttribute('aria-valuetext', `${multiplier}×`);
+      const { min, max } = d.paceSlider;
+      const fill = (multiplier - Number(min)) / (Number(max) - Number(min)) * 100;
+      d.paceSlider.style.setProperty('--pace-fill', `${fill}%`);
       d.btnPaceDown.disabled = multiplier <= 0.5;
       d.btnPaceUp.disabled = multiplier >= 2.5;
       prev.multiplier = multiplier;
