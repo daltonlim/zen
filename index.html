@@ -2,15 +2,173 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0a1514" />
-    <meta http-equiv="refresh" content="0; url=./zen/" />
+    <meta name="description" content="Zen — Minimalist breathing sanctuary with organic halo progress, serene visuals, ambient soundscapes, and customizable chimes." />
     <title>Zen</title>
     <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
     <link rel="manifest" href="./manifest.json" />
-    <script>window.location.replace('./zen/');</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./zen/styles.css?v=20261225a" />
   </head>
-  <body style="background:#0a1514;color:#9ee6d4;font-family:system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;">
-    <a href="./zen/" style="color:inherit;text-decoration:none;letter-spacing:0.12em;">Opening Zen…</a>
+  <body data-palette="jade">
+    <div class="player" id="player">
+      <!-- WebGL Fluid Topographic Shader Backdrop -->
+      <canvas class="topo" id="topo-canvas" aria-hidden="true"></canvas>
+      <!-- Subtle Tactile Film Grain -->
+      <div class="grain" aria-hidden="true"></div>
+
+      <!-- Minimal Top Bar -->
+      <header class="topbar">
+        <div class="top-left">
+          <span class="wordmark">zen</span>
+          <a class="exercises-link" href="./exercises/">Exercises <span aria-hidden="true">→</span></a>
+        </div>
+
+        <div class="top-right">
+          <div class="sound-picker-wrap" id="sound-picker-wrap">
+            <div class="sound-split-pill">
+              <button class="now-playing" id="btn-sound" title="Play or pause calming music">
+                <span class="bars" id="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+                <strong id="sound-label">Sound Off</strong>
+              </button>
+              <button class="sound-menu-trigger" id="btn-sound-menu" title="Choose music, nature & chimes" aria-label="Choose music, nature and chimes" aria-expanded="false" aria-controls="sound-menu">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="sound-menu hidden" id="sound-menu" role="menu" aria-label="Sound and chime settings">
+              <div class="sound-menu-head">Background Music</div>
+              <div class="sound-menu-list" id="sound-menu-list"></div>
+
+              <div class="sound-menu-head section-sep">Nature Layer</div>
+              <div class="chip-grid cols-4" id="ambient-chips">
+                <button data-ambient="none">None</button>
+                <button data-ambient="rain" class="on">Rain</button>
+                <button data-ambient="ocean">Ocean</button>
+                <button data-ambient="brown">Brown</button>
+              </div>
+
+              <div class="sound-menu-head section-sep">Phase &amp; Cycle Chime</div>
+              <div class="chip-grid cols-3" id="chime-mode-chips">
+                <button data-chime-mode="phase" class="on">Each Phase</button>
+                <button data-chime-mode="cycle">Cycle End</button>
+                <button data-chime-mode="off">Off</button>
+              </div>
+              <div class="chip-grid cols-5 chime-style-row" id="chime-style-chips"></div>
+
+              <div class="sound-menu-head section-sep">Backdrop</div>
+              <div class="chip-grid cols-3" id="backdrop-mode-chips">
+                <button data-backdrop="fluid" title="Higher-detail mist with a low refresh rate">Fluid Mist</button>
+                <button data-backdrop="saver" title="Pure CSS gradient — zero WebGL GPU usage">Battery</button>
+                <button data-backdrop="eink" title="High-contrast paper-white E-Ink mode with zero ghosting">E-Ink</button>
+              </div>
+
+              <div class="sound-menu-footer">
+                <a href="./legacy/" class="legacy-link">Open Legacy Sanctuary →</a>
+              </div>
+            </div>
+          </div>
+
+          <button class="icon-btn palette-btn" id="btn-palette" title="Switch Zen palette" aria-label="Switch Zen color palette">
+            <span class="palette-dot"></span>
+          </button>
+
+          <button class="icon-btn fullscreen-btn" id="btn-fullscreen" title="Fullscreen (F)" aria-label="Enter fullscreen" aria-pressed="false">
+            <svg class="icon-fs-enter" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />
+            </svg>
+            <svg class="icon-fs-exit hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Center Stage -->
+      <main class="stage" id="stage">
+        <div class="stage-meta">
+          <span class="t-label muted cycle-count" id="cycle-count"></span>
+          <span class="t-label ink" id="pattern-summary">Box · 4 · 4 · 4 · 4</span>
+        </div>
+
+        <!-- Organic Zen Halo & Breathing Core -->
+        <button class="zen-sanctuary" id="breath-hero" aria-label="Start or pause breathing">
+          <span class="zen-aura" id="zen-aura" aria-hidden="true"></span>
+
+          <svg class="zen-halo" id="zen-halo" viewBox="0 0 360 360" aria-hidden="true">
+            <defs>
+              <radialGradient id="pearl-glow">
+                <stop offset="0%" stop-color="var(--ink)" stop-opacity="0.72" />
+                <stop offset="45%" stop-color="var(--ink)" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="var(--ink)" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <!-- Subtle inner sanctuary ripple ring -->
+            <circle class="halo-inner-ring" cx="180" cy="180" r="144" />
+
+            <!-- Dynamic proportional phase arcs rendered by JS -->
+            <g class="halo-tracks" id="halo-tracks"></g>
+
+            <!-- Continuous fading afterglow trail (persists smoothly across cycles) -->
+            <g class="halo-trails" id="halo-trails"></g>
+
+            <!-- Dissolving echo layer used on Reset -->
+            <g class="halo-echo" id="halo-echo"></g>
+
+            <!-- Active sweeping phase arc (soft glow + crisp core, zero SVG blur filter) -->
+            <g class="halo-fills" id="halo-fills"></g>
+
+            <!-- Orbiting luminous pearl tracking exact breath progress -->
+            <g class="halo-pearl-group" id="halo-pearl">
+              <circle class="halo-pearl-aura" cx="180" cy="18" r="15" fill="url(#pearl-glow)" />
+              <circle class="halo-pearl-core" cx="180" cy="18" r="4.1" />
+            </g>
+          </svg>
+
+          <span class="zen-core" id="zen-core">
+            <span class="t-hero phase-word" id="phase-word">Breathe</span>
+            <span class="t-mega countdown" id="countdown">4</span>
+            <span class="t-body hint" id="phase-hint">Tap to begin</span>
+          </span>
+        </button>
+
+        <div class="cta-row">
+          <button class="white-btn" id="btn-toggle">Begin</button>
+          <button class="ghost-btn hidden" id="btn-reset">Reset</button>
+        </div>
+      </main>
+
+      <!-- Minimal Bottom Controls -->
+      <footer class="bottombar">
+        <div class="year-tabs" id="pattern-tabs" role="group" aria-label="Breathing pattern">
+          <button class="on" data-pattern="box">Box</button>
+          <button data-pattern="478">4-7-8</button>
+          <button data-pattern="sigh">Sigh</button>
+          <button data-pattern="calm46">4-6</button>
+          <button data-pattern="coherent">5.5</button>
+        </div>
+
+        <div class="pace-pill" role="group" aria-label="Pace multiplier">
+          <button class="pace-btn" id="btn-pace-down" aria-label="Slower pace">−</button>
+          <span class="pace-readout" id="pace-readout">1×</span>
+          <button class="pace-btn" id="btn-pace-up" aria-label="Faster pace">+</button>
+        </div>
+      </footer>
+
+      <div class="hints" aria-hidden="true">
+        <kbd>Space</kbd> Begin · <kbd>M</kbd> Sound · <kbd>F</kbd> Fullscreen · <kbd>←</kbd><kbd>→</kbd> Pace
+      </div>
+    </div>
+
+    <script type="module" src="./zen/app.js?v=20261225a"></script>
   </body>
 </html>

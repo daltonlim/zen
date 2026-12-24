@@ -192,7 +192,6 @@ class StillwaterApp {
       if (e.target.id === 'scene-modal') $('#scene-modal').classList.add('hidden');
     });
 
-    // Zen Mode redirects cleanly to the dedicated /zen experience
     const openZenMode = () => {
       try {
         localStorage.setItem('stillwater_breath_pattern', this.breathing.patternId);
@@ -201,7 +200,7 @@ class StillwaterApp {
         localStorage.setItem('stillwater_chime_mode', this.audio.chimeMode);
         localStorage.setItem('stillwater_chime_style', this.audio.chimeStyle);
       } catch (_) {}
-      window.location.href = '../zen/';
+      window.location.href = '../';
     };
     this.openZenMode = openZenMode;
     $('#btn-focus').addEventListener('click', openZenMode);
