@@ -33,5 +33,44 @@ export const EXERCISE_PATTERNS = [
       { key: 'tense', label: 'Feet', hint: 'Gently curl your toes.', duration: 4 },
       { key: 'release', label: 'Feet', hint: 'Relax your toes and notice the difference.', duration: 6 }
     ]
+  },
+  {
+    id: 'teeth-tracing',
+    name: 'Teeth tracing',
+    tab: 'Teeth trace',
+    showSteps: true,
+    singleRound: true,
+    ready: 'Keep your jaw soft and breathe normally.',
+    phases: [
+      { key: 'settle', label: 'Settle', hint: 'Close your lips gently. Keep your jaw loose and teeth slightly apart.', duration: 8 },
+      { key: 'position', label: 'Position', hint: 'Bring the tip of your tongue to the back left upper tooth.', duration: 3 },
+      { key: 'trace', label: 'Upper teeth', hint: 'Trace the inside of the upper teeth, slowly from left to right.', duration: 25 },
+      { key: 'trace', label: 'Upper teeth', hint: 'Reverse and trace back from right to left.', duration: 25 },
+      { key: 'trace', label: 'Lower teeth', hint: 'Move to the back left lower tooth and trace slowly to the right.', duration: 25, optional: true },
+      { key: 'trace', label: 'Lower teeth', hint: 'Trace back along the inside of the lower teeth, right to left.', duration: 25, optional: true },
+      { key: 'rest', label: 'Rest', hint: 'Let your tongue rest and breathe calmly.', duration: 40 }
+    ]
+  },
+  {
+    id: 'roof-of-mouth',
+    name: 'Roof-of-mouth sweep',
+    tab: 'Tongue sweep',
+    showSteps: true,
+    singleRound: true,
+    ready: 'Keep your jaw relaxed and use comfortable pressure.',
+    phases: [
+      { key: 'position', label: 'Position', hint: 'Place the tip of your tongue just behind your top front teeth.', duration: 3 },
+      ...Array.from({ length: 4 }, (_, i) => ({
+        key: 'sweep',
+        label: `Circle ${i + 1}`,
+        hint: 'Sweep your tongue slowly in one circle across the roof of your mouth.',
+        duration: 12
+      })),
+      ...Array.from({ length: 3 }, (_, i) => [
+        { key: 'press', label: `Press ${i + 1}`, hint: 'Press your tongue against the roof without straining.', duration: 5 },
+        { key: 'release', label: 'Release', hint: 'Let your tongue melt toward the floor of your mouth.', duration: 12 }
+      ]).flat(),
+      { key: 'rest', label: 'Rest', hint: 'Breathe normally and notice how you feel.', duration: 30 }
+    ]
   }
 ];

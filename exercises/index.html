@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Explore gentle breathing and muscle relaxation exercises to unwind with Zen." />
+    <meta name="description" content="Explore gentle breathing, muscle relaxation, and tongue exercises with Zen." />
     <title>Relaxation Exercises · Zen</title>
     <script>
       const params = new URLSearchParams(window.location.search);
@@ -24,7 +24,7 @@
   <body>
     <main>
       <header class="intro">
-        <a class="back-link" id="guided-link" href="../?view=exercises"><span aria-hidden="true">←</span> Back to guided exercises</a>
+        <a class="back-link" data-guided-link href="../?view=exercises"><span aria-hidden="true">←</span> Back to guided exercises</a>
         <p class="eyebrow">Rest &amp; unwind</p>
         <h1>Relaxation exercises</h1>
         <p>The parasympathetic nervous system helps your body rest and recover. Try one of these gentle practices when you want to slow down or release tension.</p>
@@ -60,6 +60,33 @@
         </ol>
       </section>
 
+      <section class="exercise" aria-labelledby="teeth-tracing">
+        <p class="eyebrow">04 · Tongue movement</p>
+        <h2 id="teeth-tracing">Teeth tracing</h2>
+        <ol>
+          <li>Close your lips gently, relax your jaw, and keep your teeth slightly apart. Take 5–10 seconds to settle.</li>
+          <li>Bring the tip of your tongue to the back left upper tooth (2–3 seconds).</li>
+          <li>Trace the inside of the upper teeth, moving slowly to the back right (20–30 seconds).</li>
+          <li>Reverse and trace back to the left (20–30 seconds).</li>
+          <li>Optionally repeat on the inside of the lower teeth (40–60 seconds for both directions).</li>
+          <li>Rest your tongue and breathe calmly (30–60 seconds).</li>
+        </ol>
+        <p>The guided round takes about 2½ minutes at 1× pace with the lower teeth included.</p>
+        <a class="practice-link" data-guided-link href="../?view=exercises&amp;pattern=teeth-tracing">Open guided teeth tracing</a>
+      </section>
+
+      <section class="exercise" aria-labelledby="roof-of-mouth">
+        <p class="eyebrow">05 · Tongue movement</p>
+        <h2 id="roof-of-mouth">Roof-of-mouth sweep</h2>
+        <ol>
+          <li>Place the tip of your tongue just behind the top front teeth (2–3 seconds).</li>
+          <li>Sweep your tongue in slow circles across the roof of your mouth (10–15 seconds each). The guided round uses four circles at about 12 seconds each.</li>
+          <li>Press your tongue against the roof without straining (about 5 seconds). Release and let it drop toward the floor of your mouth (10–15 seconds).</li>
+          <li>Do 2–3 press-and-release rounds. Then rest for 30 seconds and notice how you feel.</li>
+        </ol>
+        <a class="practice-link" data-guided-link href="../?view=exercises&amp;pattern=roof-of-mouth">Open guided tongue sweep</a>
+      </section>
+
       <footer>
         <p>Keep it comfortable. If you feel lightheaded or uncomfortable, stop and return to normal breathing.</p>
         <a href="https://www.nccih.nih.gov/health/relaxation-techniques-what-you-need-to-know">More about relaxation techniques (NCCIH)</a>
@@ -67,7 +94,11 @@
     </main>
     <script>
       if (params.get('eink') === '1') {
-        document.querySelector('#guided-link').href = '../?view=exercises&eink=1';
+        for (const link of document.querySelectorAll('[data-guided-link]')) {
+          const target = new URL(link.href);
+          target.searchParams.set('eink', '1');
+          link.href = target.href;
+        }
       }
     </script>
   </body>

@@ -7,8 +7,8 @@
  */
 
 import { MeditationAudioEngine, MUSIC_TRACKS, CHIME_STYLES } from '../js/audio-engine.js';
-import { BreathingController } from '../js/breathing.js?v=20261225b';
-import { EXERCISE_PATTERNS } from './exercise-patterns.js?v=20261225b';
+import { BreathingController } from '../js/breathing.js?v=20261225d';
+import { EXERCISE_PATTERNS } from './exercise-patterns.js?v=20261225d';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -488,6 +488,8 @@ class ZenStillwater {
       countdown: $('#countdown'),
       phaseHint: $('#phase-hint'),
       exerciseCue: $('#exercise-cue'),
+      lowerTeethOption: $('#lower-teeth-option'),
+      includeLowerTeeth: $('#include-lower-teeth'),
       btnToggle: $('#btn-toggle'),
       btnReset: $('#btn-reset'),
       patternButtons: $$('#pattern-tabs [data-pattern]'),
@@ -601,7 +603,7 @@ class ZenStillwater {
 
     const linkedPattern = this.params.get('pattern');
     if (this.patternIds.includes(linkedPattern)) {
-      this.breathing.setPattern(linkedPattern);
+      this.selectPattern(linkedPattern);
     }
 
     this.renderSoundMenuList();
@@ -665,15 +667,20 @@ class ZenStillwater {
 
   bindUI() {
     const toggle = () => this.breathing.toggle();
+  selectPattern(id) {
+    this.breathing.setPattern(id, { includeOptionalPhases: this.dom.includeLowerTeeth.checked });
+  }
+
     $('#btn-toggle').addEventListener('click', toggle);
     $('#breath-hero').addEventListener('click', toggle);
     $('#btn-reset').addEventListener('click', () => this.breathing.reset());
 
     // Pattern pills
+    this.dom.includeLowerTeeth.addEventListener('change', () => this.selectPattern('teeth-tracing'));
     $('#pattern-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-pattern]');
       if (!btn) return;
-      this.breathing.setPattern(btn.dataset.pattern);
+      this.selectPattern(btn.dataset.pattern);
       if (!this.exerciseView) {
         try { localStorage.setItem('stillwater_breath_pattern', btn.dataset.pattern); } catch (_) {}
       }
@@ -811,7 +818,7 @@ class ZenStillwater {
         return;
       }
       if (e.code === 'Space') {
-        if (this.exerciseView && e.target.closest('button, a')) return;
+        if (this.exerciseView && e.target.closest('button, a, input')) return;
         e.preventDefault();
         toggle();
       } else if (e.key === 'm' || e.key === 'M') {
@@ -957,7 +964,7 @@ class ZenStillwater {
   }
 
   renderBreathing(state) {
-    const { running, pattern, phase, phaseIndex, progress, remainingPhase, orbScale, cyclesCompleted, totalElapsed, multiplier } = state;
+    const { running, completed, pattern, phase, phaseIndex, progress, remainingPhase, orbScale, cyclesCompleted, totalElapsed, multiplier } = state;
 
     this.ensureHaloGeometry(pattern.phases);
 
@@ -983,7 +990,7 @@ class ZenStillwater {
         const stepSec = 0.5;
         drawProgress = Math.min(1, (Math.floor((drawProgress * dur) / stepSec) * stepSec) / dur);
       }
-      const tickKey = `${isIdle}|${running}|${pattern.id}|${phaseIndex}|${cyclesCompleted}|${countdownVal}|${Math.round(drawProgress * 100)}|${multiplier}`;
+      const tickKey = `${isIdle}|${running}|${completed}|${pattern.id}|${pattern.phases.length}|${phaseIndex}|${cyclesCompleted}|${countdownVal}|${Math.round(drawProgress * 100)}|${multiplier}`;
       if (tickKey === this.lastEinkTickKey) return;
       this.lastEinkTickKey = tickKey;
     }
@@ -1107,18 +1114,37 @@ class ZenStillwater {
       prev.summary = summaryText;
     }
 
-    const cycleText = pattern.showSteps && !isIdle
-      ? `Step ${phaseIndex + 1} of ${pattern.phases.length}`
-      : (cyclesCompleted > 0 ? `${cyclesCompleted} ${cyclesCompleted === 1 ? 'cycle' : 'cycles'}` : '');
+    let cycleText = '';
+    if (completed) {
+      cycleText = 'Round complete';
+    } else if (pattern.showSteps && !isIdle) {
+      cycleText = `Step ${phaseIndex + 1} of ${pattern.phases.length}`;
+    } else if (pattern.singleRound) {
+      const seconds = Math.round(this.haloTotalDur);
+      cycleText = `1 round · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    } else if (cyclesCompleted > 0) {
+      cycleText = `${cyclesCompleted} ${cyclesCompleted === 1 ? 'cycle' : 'cycles'}`;
+    }
     if (prev.cycleText !== cycleText) {
       d.cycleCount.textContent = cycleText;
       prev.cycleText = cycleText;
     }
 
-    const phaseWord = isIdle ? (this.exerciseView ? 'Ready' : 'Breathe') : phase.label;
-    const countdownText = String(countdownVal);
-    const phaseHint = isIdle ? (pattern.ready || 'Tap to begin') : phase.hint;
-    const toggleText = isIdle ? 'Begin' : (running ? 'Pause' : 'Resume');
+    const phaseWord = completed ? 'Complete' : (isIdle ? (this.exerciseView ? 'Ready' : 'Breathe') : phase.label);
+    const countdownText = completed ? '—' : String(countdownVal);
+    const phaseHint = completed ? 'Let your jaw stay soft and notice how you feel.' : (isIdle ? (pattern.ready || 'Tap to begin') : phase.hint);
+    const toggleText = completed ? 'Repeat' : (isIdle ? 'Begin' : (running ? 'Pause' : 'Resume'));
+
+    const showLowerTeeth = pattern.id === 'teeth-tracing';
+    if (prev.showLowerTeeth !== showLowerTeeth) {
+      d.lowerTeethOption.classList.toggle('hidden', !showLowerTeeth);
+      prev.showLowerTeeth = showLowerTeeth;
+    }
+    const lowerTeethLocked = !isIdle && !completed;
+    if (prev.lowerTeethLocked !== lowerTeethLocked) {
+      d.includeLowerTeeth.disabled = lowerTeethLocked;
+      prev.lowerTeethLocked = lowerTeethLocked;
+    }
 
     if (this.exerciseView && (prev.phaseWord !== phaseWord || prev.phaseHint !== phaseHint)) {
       d.exerciseCue.textContent = `${phaseWord}. ${phaseHint}`;

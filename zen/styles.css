@@ -763,6 +763,19 @@ body[data-view="exercises"] .zen-core .hint {
   color: inherit;
 }
 
+.exercise-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.exercise-option input {
+  margin: 0;
+  accent-color: var(--ink);
+}
+
 .exercise-note {
   max-width: 33rem;
   color: inherit;

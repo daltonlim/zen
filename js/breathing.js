@@ -98,12 +98,14 @@ export class BreathingController {
 
     this.patterns = patterns;
     this.patternId = patterns[0].id;
+    this.includeOptionalPhases = true;
     this.multiplier = 1;
     this.customDurations = { inhale: 4, hold: 2, exhale: 6, holdEmpty: 2 };
     this.durationMinutes = 3; // 0 = endless
     this.hapticsEnabled = true;
 
     this.running = false;
+    this.completed = false;
     this.rafId = null;
     this.bgTimerId = null;
     this.lastFrameTs = 0;
@@ -151,7 +153,8 @@ export class BreathingController {
       rawPhases = customPhases.length ? customPhases : base.phases;
     }
 
-    const scaledPhases = rawPhases.map((p) => ({
+    const activePhases = this.includeOptionalPhases ? rawPhases : rawPhases.filter((p) => !p.optional);
+    const scaledPhases = activePhases.map((p) => ({
       ...p,
       duration: Math.max(0.5, Math.round(p.duration * this.multiplier * 100) / 100)
     }));
@@ -190,10 +193,11 @@ export class BreathingController {
     this.setMultiplier(next);
   }
 
-  setPattern(id) {
+  setPattern(id, { includeOptionalPhases = true } = {}) {
     if (!this.patterns.some((p) => p.id === id)) return;
-    this.patternId = id;
     this.reset(false);
+    this.patternId = id;
+    this.includeOptionalPhases = includeOptionalPhases;
     this.emitState();
   }
 
@@ -218,6 +222,7 @@ export class BreathingController {
 
   start() {
     if (this.running) return;
+    if (this.completed) this.reset(false);
     this.running = true;
     this.lastFrameTs = performance.now();
     this.audio.ensureContext();
@@ -258,6 +263,7 @@ export class BreathingController {
   reset(emit = true) {
     this.pause();
     this.audio.stopBreathCue();
+    this.completed = false;
     this.phaseIndex = 0;
     this.phaseElapsed = 0;
     this.totalElapsed = 0;
@@ -313,7 +319,15 @@ export class BreathingController {
     this.totalElapsed += dt;
 
     while (this.phaseElapsed >= phases[this.phaseIndex].duration) {
-      this.phaseElapsed -= phases[this.phaseIndex].duration;
+      const duration = phases[this.phaseIndex].duration;
+      if (pattern.singleRound && this.phaseIndex === phases.length - 1) {
+        this.totalElapsed -= this.phaseElapsed - duration;
+        this.phaseElapsed = duration;
+        this.cyclesCompleted += 1;
+        this.completed = true;
+        break;
+      }
+      this.phaseElapsed -= duration;
       this.phaseIndex = (this.phaseIndex + 1) % phases.length;
       const completedCycle = this.phaseIndex === 0;
       if (completedCycle) {
@@ -323,19 +337,18 @@ export class BreathingController {
     }
 
     // Check timed session completion
-    if (this.durationMinutes > 0 && this.totalElapsed >= this.durationMinutes * 60) {
-      const finishedMinutes = this.durationMinutes;
+    if (this.completed || (this.durationMinutes > 0 && this.totalElapsed >= this.durationMinutes * 60)) {
       this.pause();
       this.audio.playBell('complete');
       if (this.onSessionComplete) {
         this.onSessionComplete({
           type: 'breathing',
           patternName: pattern.name,
-          minutes: finishedMinutes,
+          minutes: this.completed ? this.totalElapsed / 60 : this.durationMinutes,
           cycles: this.cyclesCompleted
         });
       }
-      this.reset(true);
+      if (!this.completed) this.reset(true);
       return;
     }
 
@@ -394,6 +407,7 @@ export class BreathingController {
 
     const payload = {
       running: this.running,
+      completed: this.completed,
       pattern,
       phase,
       phaseIndex: this.phaseIndex,
