@@ -462,6 +462,45 @@ export class MeditationAudioEngine {
     this.noiseBuffers = { pink, brown, white: whiteBuf };
   }
 
+  createRainPatterBuffer() {
+    const rate = 16000;
+    const length = rate * 20;
+    const buffer = this.ctx.createBuffer(2, length, rate);
+    const left = buffer.getChannelData(0);
+    const right = buffer.getChannelData(1);
+    const attack = rate * 0.0015;
+
+    // Bake irregular, soft impacts into one loop so rain needs no JavaScript timers.
+    for (let onset = Math.round(rate * 0.03); onset < length;) {
+      const decay = rate * (0.004 + Math.random() * 0.009);
+      const count = Math.ceil(decay * 5);
+      const amplitude = 0.13 + 0.57 * Math.random() ** 2;
+      const pan = 0.15 + Math.random() * 0.7;
+      const leftGain = amplitude * Math.sqrt(1 - pan);
+      const rightGain = amplitude * Math.sqrt(pan);
+      const pitch = 2 * Math.PI * (550 + Math.random() * 1300) / rate;
+      let phase = 0;
+      let filtered = 0;
+
+      for (let i = 0; i < count; i++) {
+        const noise = Math.random() * 2 - 1;
+        filtered += (noise - filtered) * 0.42;
+        phase += pitch * (1 - 0.4 * i / count);
+        const envelope = Math.min(1, i / attack, (count - 1 - i) / attack) * Math.exp(-i / decay);
+        const impact = (0.65 * filtered + 0.18 * Math.sin(phase)) * envelope;
+        // Wrap tails across the loop boundary without cutting off a drop.
+        const at = (onset + i) % length;
+        left[at] += impact * leftGain;
+        right[at] += impact * rightGain;
+      }
+
+      const gap = Math.random() < 0.26 ? 0.022 + Math.random() * 0.028 : 0.07 + Math.random() * 0.14;
+      onset += Math.round(rate * gap);
+    }
+
+    return buffer;
+  }
+
   async play() {
     this.ensureContext();
     this.acquireBackgroundAudio('music');
@@ -1279,32 +1318,22 @@ export class MeditationAudioEngine {
       lp.type = 'lowpass';
       lp.frequency.value = 2900;
 
+      const bedGain = this.ctx.createGain();
+      bedGain.gain.value = 0.6;
       src.connect(hp);
       hp.connect(lp);
-      lp.connect(outGain);
+      lp.connect(bedGain);
+      bedGain.connect(outGain);
       src.start(now);
       nodes.push(src);
 
-      // Soft droplet pings
-      const dropLoop = () => {
-        if (!this.layerStates.rain) return;
-        const t = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        osc.type = 'sine';
-        const f = 900 + Math.random() * 1400;
-        osc.frequency.setValueAtTime(f, t);
-        osc.frequency.exponentialRampToValueAtTime(f * 0.65, t + 0.05);
-        const dg = this.ctx.createGain();
-        dg.gain.setValueAtTime(0.0001, t);
-        dg.gain.linearRampToValueAtTime(0.015 * (this.layerLevels.rain || 0), t + 0.005);
-        dg.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-        osc.connect(dg);
-        dg.connect(this.ambienceBus);
-        osc.start(t);
-        osc.stop(t + 0.08);
-        timers.push(setTimeout(dropLoop, 180 + Math.random() * 620));
-      };
-      timers.push(setTimeout(dropLoop, 300));
+      const patter = this.ctx.createBufferSource();
+      this.noiseBuffers.rainPatter ??= this.createRainPatterBuffer();
+      patter.buffer = this.noiseBuffers.rainPatter;
+      patter.loop = true;
+      patter.connect(outGain);
+      patter.start(now, Math.random() * patter.buffer.duration);
+      nodes.push(patter);
     } else if (layerId === 'ocean') {
       scale = 0.65;
       const src = this.ctx.createBufferSource();
