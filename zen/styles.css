@@ -696,6 +696,53 @@ body[data-battery-saver="1"] .grain {
   min-height: 1.45em;
 }
 
+body[data-view="exercises"] .player {
+  overflow-y: auto;
+}
+
+body[data-view="exercises"] .topo {
+  opacity: 0.55;
+}
+
+body[data-view="exercises"] .zen-sanctuary {
+  width: clamp(220px, min(72vw, 46dvh), 410px);
+}
+
+body[data-view="exercises"] .zen-core {
+  padding-inline: 1.4rem;
+}
+
+body[data-view="exercises"] .zen-core .hint {
+  min-height: 4.35em;
+  color: inherit;
+}
+
+body[data-view="exercises"] .phase-word,
+body[data-view="exercises"] .zen-core .hint {
+  opacity: var(--cue-opacity, 1);
+}
+
+.exercise-note {
+  max-width: 33rem;
+  color: inherit;
+}
+
+.exercise-note a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .cta-row {
   display: flex;
   align-items: center;
@@ -895,8 +942,13 @@ body[data-battery-saver="1"] .grain {
   .sound-menu {
     right: 14px;
   }
-  .now-playing strong {
-    max-width: 60px;
+  body[data-view="exercises"] .year-tabs {
+    gap: 5px;
+  }
+  body[data-view="exercises"] .year-tabs button {
+    padding-inline: 0.6em;
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
   }
 }
 
@@ -912,12 +964,19 @@ body[data-battery-saver="1"] .grain {
     gap: 4px;
     padding-inline: 7px;
   }
+  .now-playing strong {
+    max-width: 60px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .grain,
   .zen-sanctuary.is-idle .halo-pearl-aura {
     animation: none;
+  }
+  body[data-view="exercises"] .phase-word,
+  body[data-view="exercises"] .zen-core .hint {
+    opacity: 1;
   }
 }
 

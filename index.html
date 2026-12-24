@@ -14,7 +14,7 @@
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./zen/styles.css?v=20261225a" />
+    <link rel="stylesheet" href="./zen/styles.css?v=20261225b" />
   </head>
   <body data-palette="jade">
     <div class="player" id="player">
@@ -27,7 +27,7 @@
       <header class="topbar">
         <div class="top-left">
           <span class="wordmark">zen</span>
-          <a class="exercises-link" href="./exercises/">Exercises <span aria-hidden="true">→</span></a>
+          <a class="exercises-link" id="view-link" href="./exercises/">Exercises <span aria-hidden="true">→</span></a>
         </div>
 
         <div class="top-right">
@@ -94,6 +94,7 @@
 
       <!-- Main Center Stage -->
       <main class="stage" id="stage">
+        <h1 class="visually-hidden hidden" id="exercise-heading">Relaxation exercises</h1>
         <div class="stage-meta">
           <span class="t-label muted cycle-count" id="cycle-count"></span>
           <span class="t-label ink" id="pattern-summary">Box · 4 · 4 · 4 · 4</span>
@@ -145,6 +146,11 @@
           <button class="white-btn" id="btn-toggle">Begin</button>
           <button class="ghost-btn hidden" id="btn-reset">Reset</button>
         </div>
+        <p class="exercise-note t-body hidden" id="exercise-note">
+          If you feel lightheaded, stop and breathe normally.
+          <a id="exercise-guide" href="./exercises/?read=1">Read the instructions</a>
+        </p>
+        <div class="visually-hidden hidden" id="exercise-cue" role="status"></div>
       </main>
 
       <!-- Minimal Bottom Controls -->
@@ -169,6 +175,6 @@
       </div>
     </div>
 
-    <script type="module" src="./zen/app.js?v=20261225a"></script>
+    <script type="module" src="./zen/app.js?v=20261225b"></script>
   </body>
 </html>

@@ -7,7 +7,8 @@
  */
 
 import { MeditationAudioEngine, MUSIC_TRACKS, CHIME_STYLES } from '../js/audio-engine.js';
-import { BreathingController } from '../js/breathing.js';
+import { BreathingController } from '../js/breathing.js?v=20261225b';
+import { EXERCISE_PATTERNS } from './exercise-patterns.js?v=20261225b';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -465,6 +466,11 @@ const AMBIENT_MODES = {
 
 class ZenStillwater {
   constructor() {
+    this.params = new URLSearchParams(window.location.search);
+    this.exerciseView = this.params.get('view') === 'exercises';
+    this.patternIds = this.exerciseView ? EXERCISE_PATTERNS.map(({ id }) => id) : ZEN_PATTERN_IDS;
+    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.setupExerciseView();
     this.backdropMode = this.resolveInitialBackdropMode();
     this.lastColorBackdrop = this.backdropMode === 'eink'
       ? (window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 900 ? 'saver' : 'fluid')
@@ -478,6 +484,7 @@ class ZenStillwater {
     this.breathing = new BreathingController({
       audio: this.audio,
       visuals: this.topo,
+      patterns: this.exerciseView ? EXERCISE_PATTERNS : undefined,
       onSessionComplete: () => {}
     });
     this.breathing.setDurationMinutes(0);
@@ -499,6 +506,7 @@ class ZenStillwater {
       phaseWord: $('#phase-word'),
       countdown: $('#countdown'),
       phaseHint: $('#phase-hint'),
+      exerciseCue: $('#exercise-cue'),
       btnToggle: $('#btn-toggle'),
       btnReset: $('#btn-reset'),
       patternButtons: $$('#pattern-tabs [data-pattern]'),
@@ -511,10 +519,37 @@ class ZenStillwater {
     this.init();
   }
 
+  setupExerciseView() {
+    const link = $('#view-link');
+    const eink = this.params.get('eink') === '1' ? '&eink=1' : '';
+    if (!this.exerciseView) {
+      link.href = `?view=exercises${eink}`;
+      return;
+    }
+
+    document.body.dataset.view = 'exercises';
+    document.title = 'Relaxation Exercises · Zen';
+    link.href = eink ? '?eink=1' : './';
+    link.textContent = 'Back to Zen';
+    $('#exercise-heading').classList.remove('hidden');
+    $('#exercise-note').classList.remove('hidden');
+    $('#exercise-cue').classList.remove('hidden');
+    $('#exercise-guide').href = `./exercises/?read=1${eink}`;
+
+    const tabs = $('#pattern-tabs');
+    tabs.setAttribute('aria-label', 'Relaxation exercise');
+    tabs.replaceChildren(...EXERCISE_PATTERNS.map(({ id, tab }) => {
+      const button = document.createElement('button');
+      button.dataset.pattern = id;
+      button.textContent = tab;
+      return button;
+    }));
+    $('#breath-hero').setAttribute('aria-label', 'Start or pause exercise');
+  }
+
   resolveInitialBackdropMode() {
     try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('eink') === '1') return 'eink';
+      if (this.params.get('eink') === '1') return 'eink';
       const savedMode = localStorage.getItem('stillwater_zen_backdrop_mode');
       if (savedMode === 'fluid' || savedMode === 'saver' || savedMode === 'eink') {
         return savedMode;
@@ -558,7 +593,7 @@ class ZenStillwater {
         this.topo.setPalette(savedPalette);
       }
       const savedPattern = localStorage.getItem('stillwater_breath_pattern');
-      if (ZEN_PATTERN_IDS.includes(savedPattern)) {
+      if (!this.exerciseView && this.patternIds.includes(savedPattern)) {
         this.breathing.setPattern(savedPattern);
       }
       const savedMult = Number(localStorage.getItem('stillwater_breath_multiplier'));
@@ -583,8 +618,8 @@ class ZenStillwater {
       }
     } catch (_) {}
 
-    const linkedPattern = new URLSearchParams(window.location.search).get('pattern');
-    if (ZEN_PATTERN_IDS.includes(linkedPattern)) {
+    const linkedPattern = this.params.get('pattern');
+    if (this.patternIds.includes(linkedPattern)) {
       this.breathing.setPattern(linkedPattern);
     }
 
@@ -658,7 +693,9 @@ class ZenStillwater {
       const btn = e.target.closest('[data-pattern]');
       if (!btn) return;
       this.breathing.setPattern(btn.dataset.pattern);
-      try { localStorage.setItem('stillwater_breath_pattern', btn.dataset.pattern); } catch (_) {}
+      if (!this.exerciseView) {
+        try { localStorage.setItem('stillwater_breath_pattern', btn.dataset.pattern); } catch (_) {}
+      }
     });
 
     // Pace multiplier stepper
@@ -793,6 +830,7 @@ class ZenStillwater {
         return;
       }
       if (e.code === 'Space') {
+        if (this.exerciseView && e.target.closest('button, a')) return;
         e.preventDefault();
         toggle();
       } else if (e.key === 'm' || e.key === 'M') {
@@ -1083,22 +1121,39 @@ class ZenStillwater {
     }
 
     // Dirty-checked text & control updates (avoids 60-120fps DOM layout thrashing)
-    const summaryText = `${pattern.name} · ${pattern.ratio}`;
+    const summaryText = pattern.showSteps ? pattern.name : `${pattern.name} · ${pattern.ratio}`;
     if (prev.summary !== summaryText) {
       d.patternSummary.textContent = summaryText;
       prev.summary = summaryText;
     }
 
-    const cycleText = cyclesCompleted > 0 ? `${cyclesCompleted} ${cyclesCompleted === 1 ? 'cycle' : 'cycles'}` : '';
+    const cycleText = pattern.showSteps && !isIdle
+      ? `Step ${phaseIndex + 1} of ${pattern.phases.length}`
+      : (cyclesCompleted > 0 ? `${cyclesCompleted} ${cyclesCompleted === 1 ? 'cycle' : 'cycles'}` : '');
     if (prev.cycleText !== cycleText) {
       d.cycleCount.textContent = cycleText;
       prev.cycleText = cycleText;
     }
 
-    const phaseWord = isIdle ? 'Breathe' : phase.label;
+    const phaseWord = isIdle ? (this.exerciseView ? 'Ready' : 'Breathe') : phase.label;
     const countdownText = String(countdownVal);
-    const phaseHint = isIdle ? 'Tap to begin' : phase.hint;
+    const phaseHint = isIdle ? (pattern.ready || 'Tap to begin') : phase.hint;
     const toggleText = isIdle ? 'Begin' : (running ? 'Pause' : 'Resume');
+
+    if (this.exerciseView) {
+      if (prev.phaseWord !== phaseWord || prev.phaseHint !== phaseHint) {
+        d.exerciseCue.textContent = `${phaseWord}. ${phaseHint}`;
+      }
+      const fadeWindow = Math.min(0.35, phase.duration / 4);
+      const opacity = running && !isEink && !this.reducedMotion.matches
+        ? Math.min(1, (phase.duration - remainingPhase) / fadeWindow, remainingPhase / fadeWindow)
+        : 1;
+      const cueOpacity = Math.max(0, opacity).toFixed(2);
+      if (prev.cueOpacity !== cueOpacity) {
+        d.hero.style.setProperty('--cue-opacity', cueOpacity);
+        prev.cueOpacity = cueOpacity;
+      }
+    }
 
     if (prev.phaseWord !== phaseWord) { d.phaseWord.textContent = phaseWord; prev.phaseWord = phaseWord; }
     if (prev.countdown !== countdownText) { d.countdown.textContent = countdownText; prev.countdown = countdownText; }
@@ -1111,7 +1166,9 @@ class ZenStillwater {
 
     if (prev.patternId !== pattern.id) {
       d.patternButtons.forEach((btn) => {
-        btn.classList.toggle('on', btn.dataset.pattern === pattern.id);
+        const selected = btn.dataset.pattern === pattern.id;
+        btn.classList.toggle('on', selected);
+        btn.setAttribute('aria-pressed', String(selected));
       });
       prev.patternId = pattern.id;
     }

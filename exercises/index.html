@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Explore gentle breathing and muscle relaxation exercises to unwind with Zen." />
     <title>Relaxation Exercises · Zen</title>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('read') !== '1') {
+        params.set('view', 'exercises');
+        window.location.replace('../?' + params + window.location.hash);
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,7 +24,7 @@
   <body>
     <main>
       <header class="intro">
-        <a class="back-link" href="../"><span aria-hidden="true">←</span> Back to Zen</a>
+        <a class="back-link" id="guided-link" href="../?view=exercises"><span aria-hidden="true">←</span> Back to guided exercises</a>
         <p class="eyebrow">Rest &amp; unwind</p>
         <h1>Relaxation exercises</h1>
         <p>The parasympathetic nervous system helps your body rest and recover. Try one of these gentle practices when you want to slow down or release tension.</p>
@@ -31,7 +38,6 @@
           <li>Breathe in gently for four counts, then breathe out softly for six. There’s no need to hold your breath.</li>
           <li>Try a few rounds. If six feels too long, shorten the count.</li>
         </ol>
-        <a class="practice-link" href="../?pattern=calm46">Open guided 4–6 breathing <span aria-hidden="true">→</span></a>
       </section>
 
       <section class="exercise" aria-labelledby="belly-breathing">
@@ -59,5 +65,10 @@
         <a href="https://www.nccih.nih.gov/health/relaxation-techniques-what-you-need-to-know">More about relaxation techniques (NCCIH)</a>
       </footer>
     </main>
+    <script>
+      if (params.get('eink') === '1') {
+        document.querySelector('#guided-link').href = '../?view=exercises&eink=1';
+      }
+    </script>
   </body>
 </html>

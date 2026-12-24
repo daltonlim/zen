@@ -91,12 +91,13 @@ export function formatPatternRatio(patternId, phases) {
 }
 
 export class BreathingController {
-  constructor({ audio, visuals, onSessionComplete }) {
+  constructor({ audio, visuals, onSessionComplete, patterns = BREATHING_PATTERNS }) {
     this.audio = audio;
     this.visuals = visuals;
     this.onSessionComplete = onSessionComplete;
 
-    this.patternId = 'box';
+    this.patterns = patterns;
+    this.patternId = patterns[0].id;
     this.multiplier = 1;
     this.customDurations = { inhale: 4, hold: 2, exhale: 6, holdEmpty: 2 };
     this.durationMinutes = 3; // 0 = endless
@@ -138,7 +139,7 @@ export class BreathingController {
   }
 
   getScaledPattern(patternId = this.patternId) {
-    const base = BREATHING_PATTERNS.find((p) => p.id === patternId) || BREATHING_PATTERNS[0];
+    const base = this.patterns.find((p) => p.id === patternId) || this.patterns[0];
     let rawPhases = base.phases;
     if (base.id === 'custom') {
       const customPhases = [
@@ -190,7 +191,7 @@ export class BreathingController {
   }
 
   setPattern(id) {
-    if (!BREATHING_PATTERNS.some((p) => p.id === id)) return;
+    if (!this.patterns.some((p) => p.id === id)) return;
     this.patternId = id;
     this.reset(false);
     this.emitState();
