@@ -14,7 +14,7 @@
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./zen/styles.css?v=20261225f" />
+    <link rel="stylesheet" href="./zen/styles.css?v=20261225g" />
   </head>
   <body data-palette="jade">
     <div class="player" id="player">
@@ -149,7 +149,12 @@
           </span>
         </button>
 
+        <div class="exercise-instruction hidden" id="exercise-instruction" aria-hidden="true">
+          <p class="t-body" id="exercise-outgoing"></p>
+          <p class="t-body" id="exercise-current"></p>
+        </div>
         <div class="cta-row">
+          <button class="ghost-btn hidden" id="btn-prev-step">Back a step</button>
           <button class="white-btn" id="btn-toggle">Begin</button>
           <button class="ghost-btn hidden" id="btn-reset">Reset</button>
         </div>
@@ -174,6 +179,10 @@
           <button data-pattern="coherent">5.5</button>
         </div>
 
+        <div class="exercise-picker hidden" id="exercise-picker">
+          <label for="exercise-select">Exercise</label>
+          <select id="exercise-select"></select>
+        </div>
         <div class="pace-picker" id="pace-picker">
           <div class="pace-pill" id="pace-pill" role="group" aria-label="Pace multiplier">
             <button class="pace-btn" id="btn-pace-down" aria-label="Slower pace">−</button>
@@ -198,6 +207,6 @@
       </div>
     </div>
 
-    <script type="module" src="./zen/app.js?v=20261225f"></script>
+    <script type="module" src="./zen/app.js?v=20261225g"></script>
   </body>
 </html>

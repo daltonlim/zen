@@ -118,7 +118,7 @@ export class BreathingController {
 
     if (this.audio && typeof this.audio.onChange === 'function') {
       this.audio.onChange((st) => {
-        if (!this.running) return;
+        if (!this.running || this.activeDefinition.selfPaced) return;
         if (st.chimeMode !== 'off') {
           this.audio.acquireBackgroundAudio('breathing');
         } else {
@@ -140,8 +140,14 @@ export class BreathingController {
     return () => this.listeners.delete(fn);
   }
 
+  get activeDefinition() {
+    return this.patterns.find((p) => p.id === this.patternId) || this.patterns[0];
+  }
+
   getScaledPattern(patternId = this.patternId) {
-    const base = this.patterns.find((p) => p.id === patternId) || this.patterns[0];
+    const base = patternId === this.patternId
+      ? this.activeDefinition
+      : this.patterns.find((p) => p.id === patternId) || this.patterns[0];
     let rawPhases = base.phases;
     if (base.id === 'custom') {
       const customPhases = [
@@ -154,7 +160,7 @@ export class BreathingController {
     }
 
     const activePhases = this.includeOptionalPhases ? rawPhases : rawPhases.filter((p) => !p.optional);
-    const scaledPhases = activePhases.map((p) => ({
+    const scaledPhases = base.selfPaced ? activePhases : activePhases.map((p) => ({
       ...p,
       duration: Math.max(0.5, Math.round(p.duration * this.multiplier * 100) / 100)
     }));
@@ -224,6 +230,10 @@ export class BreathingController {
     if (this.running) return;
     if (this.completed) this.reset(false);
     this.running = true;
+    if (this.activeDefinition.selfPaced) {
+      this.emitState();
+      return;
+    }
     this.lastFrameTs = performance.now();
     this.audio.ensureContext();
     if (this.audio.chimeMode !== 'off' && typeof this.audio.acquireBackgroundAudio === 'function') {
@@ -239,6 +249,10 @@ export class BreathingController {
   pause() {
     if (!this.running) return;
     this.running = false;
+    if (this.activeDefinition.selfPaced) {
+      this.emitState();
+      return;
+    }
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -256,8 +270,25 @@ export class BreathingController {
   }
 
   toggle() {
-    if (this.running) this.pause();
-    else this.start();
+    if (!this.running) this.start();
+    else if (this.activeDefinition.selfPaced) this.stepSelfPaced(1);
+    else this.pause();
+  }
+
+  stepSelfPaced(direction) {
+    const pattern = this.activeDefinition;
+    if (!this.running || !pattern.selfPaced) return;
+    const last = pattern.phases.length - 1;
+    const next = this.phaseIndex + direction;
+    if (next > last) {
+      this.completed = true;
+      this.cyclesCompleted = 1;
+      this.phaseElapsed = pattern.phases[last].duration;
+      this.running = false;
+    } else {
+      this.phaseIndex = Math.max(0, next);
+    }
+    this.emitState();
   }
 
   reset(emit = true) {
@@ -285,6 +316,7 @@ export class BreathingController {
   }
 
   syncTimersForVisibility() {
+    if (this.activeDefinition.selfPaced) return;
     const isHidden = typeof document !== 'undefined' && document.hidden;
     if (isHidden) {
       if (this.rafId) {
@@ -307,7 +339,7 @@ export class BreathingController {
   }
 
   advance(now, isBackground = false) {
-    if (!this.running) return;
+    if (!this.running || this.activeDefinition.selfPaced) return;
     const rawDt = Math.max(0, (now - this.lastFrameTs) / 1000);
     const dt = isBackground ? Math.min(2.0, rawDt) : Math.min(0.1, rawDt);
     this.lastFrameTs = now;

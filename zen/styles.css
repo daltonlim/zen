@@ -763,6 +763,67 @@ body[data-view="exercises"] .zen-core .hint {
   color: inherit;
 }
 
+.exercise-instruction {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 34rem);
+  min-height: 4.35em;
+  padding-inline: 0.25rem;
+  font-size: clamp(13px, calc(var(--u) * 1.12), 16px);
+}
+
+.exercise-instruction p {
+  grid-area: 1 / 1;
+  color: inherit;
+}
+
+#exercise-outgoing {
+  position: absolute;
+  inset-inline: 0.25rem;
+  top: 50%;
+  translate: 0 -50%;
+  opacity: 0;
+}
+
+.exercise-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(100%, 24rem);
+  font-size: 13px;
+}
+
+.exercise-picker select {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0.4em 0.8em;
+  border: 1px solid color-mix(in srgb, var(--ink) 44%, transparent);
+  border-radius: 0.9rem;
+  background: #101b1a;
+  font: inherit;
+  color: inherit;
+}
+
+body[data-eink="1"] .exercise-picker select {
+  background: var(--bg);
+  border-color: currentColor;
+}
+
+#btn-prev-step:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cta-row:has(#btn-prev-step:not(.hidden)) {
+  flex-wrap: wrap;
+}
+
+.player:has(#pace-picker.hidden) .hints {
+  display: none;
+}
+
 .exercise-option {
   display: inline-flex;
   align-items: center;
