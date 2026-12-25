@@ -718,6 +718,7 @@ class ZenStillwater {
     const pacePicker = $('#pace-picker');
     const pacePill = $('#pace-pill');
     const paceSliderPanel = $('#pace-slider-panel');
+    const paceHover = window.matchMedia('(min-width: 721px) and (hover: hover) and (pointer: fine)');
     const { paceToggle, paceSlider } = this.dom;
     let pacePinned = false;
     const setPaceOpen = (open) => {
@@ -727,7 +728,7 @@ class ZenStillwater {
       paceToggle.setAttribute('aria-expanded', String(open));
     };
     paceToggle.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'mouse') setPaceOpen(true);
+      if (e.pointerType === 'mouse' && paceHover.matches) setPaceOpen(true);
     });
     pacePicker.addEventListener('pointerleave', () => {
       if (!pacePinned && document.activeElement !== paceSlider) setPaceOpen(false);
