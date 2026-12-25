@@ -117,8 +117,11 @@ a {
   width: 108%;
   height: 108%;
   display: block;
-  filter: blur(max(14px, calc(var(--u) * 1.35))) saturate(1.04);
   pointer-events: none;
+}
+
+.topo:not([data-softened]) {
+  filter: blur(max(14px, calc(var(--u) * 1.35))) saturate(1.04);
 }
 
 .topo:not([data-ready]) {
@@ -132,20 +135,21 @@ body[data-battery-saver="1"] .grain {
 
 .grain {
   position: absolute;
-  inset: -50%;
+  inset: -7%;
   pointer-events: none;
   opacity: 0.095;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-position: -43vw -43vh;
   animation: grain 0.9s steps(4) infinite;
   z-index: 4;
 }
 
 @keyframes grain {
   0% { transform: translate(0, 0); }
-  25% { transform: translate(-3%, 2%); }
-  50% { transform: translate(2%, -3%); }
-  75% { transform: translate(-1%, -2%); }
+  25% { transform: translate(-5.263%, 3.509%); }
+  50% { transform: translate(3.509%, -5.263%); }
+  75% { transform: translate(-1.754%, -3.509%); }
 }
 
 /* ---------- Topbar ---------- */

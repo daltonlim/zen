@@ -10,6 +10,7 @@ import { MeditationAudioEngine, MUSIC_TRACKS, CHIME_STYLES } from '../js/audio-e
 import { BreathingController } from '../js/breathing.js?v=20261225g';
 import { EXERCISE_PATTERNS } from './exercise-patterns.js?v=20261225d';
 import { REEL_GROUPS, resolveReelExerciseId } from './reel-exercises.js?v=20261225j';
+import { createMistSoftener, linkMistProgram, mistBufferSize } from './mist-softening.mjs';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -190,9 +191,10 @@ void main() {
   if (uW.z > 0.01 || uW.w > 0.01) {
     vec2 c = vec2(0.2, 0.42);
     vec2 dv = w - c;
-    float r = length(dv);
-    float ang = atan(dv.y, dv.x) + r * 3.2 - t * 0.12;
-    vec2 sw = c + r * vec2(cos(ang), sin(ang));
+    float ang = length(dv) * 3.2 - t * 0.12;
+    float co = cos(ang);
+    float si = sin(ang);
+    vec2 sw = c + mat2(co, si, -si, co) * dv;
     float mask = smoothstep(0.12, 0.6, length(w * vec2(0.5, 1.0)));
     float hS = (fbm(sw * 1.35 + 3.0) * 1.25 - 0.1 + abs(w.y) * 0.3) * mask;
     float hF = (n * 1.35 - 0.1) * (0.15 + 0.85 * mask);
@@ -219,6 +221,18 @@ class TopoBackdrop {
     this.cur = this.target.slice();
     this.batterySaver = false;
     this.glReady = false;
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      this.stopBackdrop?.();
+      this.detachBackdrop?.();
+      delete canvas.dataset.ready;
+      this.glReady = false;
+      this.contextLost = true;
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      if (!this.batterySaver) this.initGL();
+    });
     this.setBatterySaver(batterySaver);
   }
 
@@ -242,7 +256,7 @@ class TopoBackdrop {
       this.stopBackdrop?.();
       delete this.canvas.dataset.ready;
     } else {
-      if (!this.glReady) this.initGL();
+      if (!this.glReady && !this.contextLost) this.initGL();
       else this.requestBackdrop?.();
     }
   }
@@ -251,6 +265,7 @@ class TopoBackdrop {
     this.paletteIdx = ((idx % ZEN_PALETTES.length) + ZEN_PALETTES.length) % ZEN_PALETTES.length;
     const p = ZEN_PALETTES[this.paletteIdx];
     this.target = this.toVec(p);
+    this.paletteDirty = true;
     document.body.dataset.palette = p.name;
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta && document.body.dataset.eink !== '1') {
@@ -266,7 +281,7 @@ class TopoBackdrop {
 
   initGL() {
     const gl = this.canvas.getContext('webgl', {
-      alpha: false,
+      alpha: true,
       antialias: false,
       depth: false,
       stencil: false,
@@ -275,43 +290,19 @@ class TopoBackdrop {
     });
     if (!gl) return;
 
-    const compile = (type, src) => {
-      const sh = gl.createShader(type);
-      if (!sh) return null;
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        gl.deleteShader(sh);
-        return null;
-      }
-      return sh;
-    };
-
-    const vertex = compile(gl.VERTEX_SHADER, VERT);
-    const fragment = compile(gl.FRAGMENT_SHADER, FRAG);
-    const prog = vertex && fragment ? gl.createProgram() : null;
-    if (!prog) {
-      if (vertex) gl.deleteShader(vertex);
-      if (fragment) gl.deleteShader(fragment);
-      return;
-    }
-    gl.attachShader(prog, vertex);
-    gl.attachShader(prog, fragment);
-    gl.linkProgram(prog);
-    gl.deleteShader(vertex);
-    gl.deleteShader(fragment);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    const prog = linkMistProgram(gl, VERT, FRAG);
+    if (!prog) return;
+    const buf = gl.createBuffer();
+    if (!buf) {
       gl.deleteProgram(prog);
       return;
     }
-    gl.useProgram(prog);
-
-    const buf = gl.createBuffer();
+    let softener = createMistSoftener(gl);
+    delete this.canvas.dataset.softened;
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, 'aPos');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
     const u = (name) => gl.getUniformLocation(prog, name);
     const uni = {
@@ -336,14 +327,28 @@ class TopoBackdrop {
     const syncSize = () => {
       const cw = Math.max(1, this.canvas.clientWidth);
       const ch = Math.max(1, this.canvas.clientHeight);
-      const scale = Math.min(0.6, 1100 / cw);
-      const bufW = Math.max(1, Math.round(cw * scale));
-      const bufH = Math.max(1, Math.round(ch * scale));
+      let [bufW, bufH] = mistBufferSize(cw, ch);
+      if (softener) {
+        // Match the CSS fallback's screen-space blur, independent of DPR.
+        const blur = Math.max(14, Math.min(window.innerWidth, window.innerHeight * 1.7778) * 0.0135);
+        if (softener.resize(bufW, bufH, blur * bufW / cw, blur * bufH / ch)) {
+          this.canvas.dataset.softened = '';
+        } else {
+          softener.dispose();
+          softener = null;
+          delete this.canvas.dataset.softened;
+        }
+      }
+      if (!softener) {
+        const scale = Math.min(0.6, 1100 / Math.max(cw, ch));
+        bufW = Math.max(1, Math.round(cw * scale));
+        bufH = Math.max(1, Math.round(ch * scale));
+      }
       if (this.canvas.width !== bufW || this.canvas.height !== bufH) {
         this.canvas.width = bufW;
         this.canvas.height = bufH;
       }
-      gl.viewport(0, 0, bufW, bufH);
+      if (!softener) gl.viewport(0, 0, bufW, bufH);
       const asp = cw / ch;
       gl.uniform1f(uni.asp, asp);
       if (asp > 1.0) {
@@ -354,14 +359,20 @@ class TopoBackdrop {
         gl.uniform2f(uni.rs, 0.9, 1.15);
       }
     };
+    const frameInterval = 1000 / 30;
     let lastDraw = null;
-    let driftTime = 0;
+    let driftTime = this.driftTime ?? 0;
+    let nextDraw = null;
     let frameId = null;
-    const canDraw = () => !document.hidden && !this.batterySaver;
+    let timerId = null;
+    let lastEnergy = null;
+    this.paletteDirty = true;
+    const canDraw = () => !document.hidden && !this.batterySaver && !this.contextLost;
 
     const frame = (now) => {
       frameId = null;
       if (!canDraw()) return;
+      gl.useProgram(prog);
       if (needsResize) {
         syncSize();
         needsResize = false;
@@ -371,58 +382,88 @@ class TopoBackdrop {
       lastDraw = now;
       const still = reducedMotion.matches;
       const firstDraw = !this.canvas.hasAttribute('data-ready');
-      const blend = still || firstDraw ? 1 : 1 - Math.exp(-elapsed / 0.47);
-      for (let i = 0; i < this.cur.length; i++) {
-        this.cur[i] += (this.target[i] - this.cur[i]) * blend;
+      if (this.paletteDirty) {
+        const blend = still || firstDraw ? 1 : 1 - Math.exp(-elapsed / 0.47);
+        this.paletteDirty = false;
+        for (let i = 0; i < this.cur.length; i++) {
+          const value = this.cur[i] + (this.target[i] - this.cur[i]) * blend;
+          this.cur[i] = Math.abs(this.target[i] - value) < 0.0001 ? this.target[i] : value;
+          if (this.cur[i] !== this.target[i]) this.paletteDirty = true;
+        }
+        gl.uniform3f(uni.bg, this.cur[0], this.cur[1], this.cur[2]);
+        gl.uniform3f(uni.a, this.cur[3], this.cur[4], this.cur[5]);
+        gl.uniform3f(uni.b, this.cur[6], this.cur[7], this.cur[8]);
+        gl.uniform3f(uni.c, this.cur[9], this.cur[10], this.cur[11]);
+        gl.uniform3f(uni.d, this.cur[12], this.cur[13], this.cur[14]);
+        gl.uniform4f(uni.w, this.cur[15], this.cur[16], this.cur[17], this.cur[18]);
+        gl.uniform1f(uni.center, this.cur[19]);
+        gl.uniform1f(uni.density, this.cur[20]);
       }
       if (still) {
         this.breathEnergy = 0.25;
       } else {
-        this.breathEnergy += (this.targetBreathEnergy - this.breathEnergy) * (1 - Math.exp(-elapsed / 0.23));
+        const delta = this.targetBreathEnergy - this.breathEnergy;
+        this.breathEnergy = Math.abs(delta) < 0.0001
+          ? this.targetBreathEnergy
+          : this.breathEnergy + delta * (1 - Math.exp(-elapsed / 0.23));
         driftTime += elapsed * this.cur[21];
       }
 
       gl.uniform1f(uni.t, driftTime);
-      gl.uniform1f(uni.level, this.breathEnergy * 0.65);
-      gl.uniform1f(uni.bass, this.breathEnergy * 0.5);
-      gl.uniform3f(uni.bg, this.cur[0], this.cur[1], this.cur[2]);
-      gl.uniform3f(uni.a, this.cur[3], this.cur[4], this.cur[5]);
-      gl.uniform3f(uni.b, this.cur[6], this.cur[7], this.cur[8]);
-      gl.uniform3f(uni.c, this.cur[9], this.cur[10], this.cur[11]);
-      gl.uniform3f(uni.d, this.cur[12], this.cur[13], this.cur[14]);
-      gl.uniform4f(uni.w, this.cur[15], this.cur[16], this.cur[17], this.cur[18]);
-      gl.uniform1f(uni.center, this.cur[19]);
-      gl.uniform1f(uni.density, this.cur[20]);
+      if (lastEnergy !== this.breathEnergy) {
+        lastEnergy = this.breathEnergy;
+        gl.uniform1f(uni.level, lastEnergy * 0.65);
+        gl.uniform1f(uni.bass, lastEnergy * 0.5);
+      }
 
+      softener?.beginScene();
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      softener?.finishScene();
       if (firstDraw) this.canvas.dataset.ready = '';
-      if (!still) this.requestBackdrop();
+      if (!still) {
+        // Arm one wakeup for the next presentation; don't poll at panel refresh rate.
+        nextDraw = Math.max(now + frameInterval / 2, (nextDraw ?? now) + frameInterval);
+        timerId = setTimeout(this.requestBackdrop, Math.max(0, nextDraw - performance.now() - 4));
+      }
     };
 
     this.requestBackdrop = () => {
+      if (timerId !== null) clearTimeout(timerId);
+      timerId = null;
       if (canDraw() && frameId === null) {
         frameId = requestAnimationFrame(frame);
       }
     };
     this.stopBackdrop = () => {
+      if (timerId !== null) clearTimeout(timerId);
       if (frameId !== null) cancelAnimationFrame(frameId);
+      timerId = null;
       frameId = null;
+      this.driftTime = driftTime;
       lastDraw = null;
+      nextDraw = null;
     };
 
     const resizeBackdrop = () => {
       needsResize = true;
       this.requestBackdrop();
     };
-    window.addEventListener('resize', resizeBackdrop, { passive: true });
-    reducedMotion.addEventListener?.('change', () => {
+    const motionChanged = () => {
       this.stopBackdrop();
       this.requestBackdrop();
-    });
-    document.addEventListener('visibilitychange', () => {
+    };
+    const visibilityChanged = () => {
       if (document.hidden) this.stopBackdrop();
       else this.requestBackdrop();
-    });
+    };
+    window.addEventListener('resize', resizeBackdrop, { passive: true });
+    reducedMotion.addEventListener?.('change', motionChanged);
+    document.addEventListener('visibilitychange', visibilityChanged);
+    this.detachBackdrop = () => {
+      window.removeEventListener('resize', resizeBackdrop);
+      reducedMotion.removeEventListener?.('change', motionChanged);
+      document.removeEventListener('visibilitychange', visibilityChanged);
+    };
 
     this.glReady = true;
     this.requestBackdrop();
