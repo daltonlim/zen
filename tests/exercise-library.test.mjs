@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BreathingController } from '../js/breathing.js';
 import { EXERCISE_PATTERNS } from '../zen/exercise-patterns.js';
-import { REEL_GROUPS } from '../zen/reel-exercises.js';
+import { REEL_GROUPS, resolveReelExerciseId } from '../zen/reel-exercises.js';
 
 const patterns = [...EXERCISE_PATTERNS, ...REEL_GROUPS.flatMap((group) => group.patterns)];
 
@@ -26,7 +26,10 @@ function controller(patternSet) {
 
 test('patterns have unique deep links and valid steps', () => {
   assert.equal(new Set(patterns.map(({ id }) => id)).size, patterns.length);
-  assert.deepEqual(REEL_GROUPS.map(({ patterns }) => patterns.length), [11, 7, 17, 7, 12, 1]);
+  assert.equal(new Set(patterns.map(({ name }) => name.toLowerCase())).size, patterns.length);
+  const sequences = patterns.map(({ phases }) => JSON.stringify(phases.map(({ hint }) => hint)));
+  assert.equal(new Set(sequences).size, patterns.length);
+  assert.deepEqual(REEL_GROUPS.map(({ patterns }) => patterns.length), [11, 7, 14, 7, 12, 1]);
   for (const { id, phases, selfPaced, singleRound } of patterns) {
     assert.match(id, /^[a-z0-9-]+$/);
     assert.ok(phases.length >= 2);
@@ -38,11 +41,28 @@ test('patterns have unique deep links and valid steps', () => {
   }
 });
 
-test('final-guide variants are distinct self-paced exercises', () => {
+test('links to consolidated exercises still resolve and retain their distinct prompts', () => {
+  const { breathing } = controller(patterns);
+  const merges = [
+    ['find-a-counterexample', 'notice-the-thought', /find one counterexample/],
+    ['failure-not-identity', 'notice-the-thought', /without making the event your identity/],
+    ['three-day-affirmation', 'replace-a-put-down', /each of the next two days/]
+  ];
+  for (const [oldId, currentId, prompt] of merges) {
+    assert.ok(!patterns.some(({ id }) => id === oldId));
+    assert.equal(resolveReelExerciseId(oldId), currentId);
+    breathing.setPattern(resolveReelExerciseId(oldId));
+    const pattern = breathing.getActivePattern();
+    assert.equal(pattern.id, currentId);
+    assert.match(pattern.phases.map(({ hint }) => hint).join(' '), prompt);
+  }
+  assert.equal(resolveReelExerciseId('shitali'), 'shitali');
+  assert.equal(resolveReelExerciseId(null), null);
+});
+
+test('distinct final-guide variants remain separate self-paced exercises', () => {
   const { breathing } = controller(patterns);
   const additions = {
-    'find-a-counterexample': 'One example',
-    'failure-not-identity': 'Name the event',
     'let-two-truths-stand': 'Use “and”',
     'small-action-for-your-mood': 'Match the action',
     'named-persona': 'Make it concrete',

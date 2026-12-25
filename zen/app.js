@@ -9,7 +9,7 @@
 import { MeditationAudioEngine, MUSIC_TRACKS, CHIME_STYLES } from '../js/audio-engine.js';
 import { BreathingController } from '../js/breathing.js?v=20261225g';
 import { EXERCISE_PATTERNS } from './exercise-patterns.js?v=20261225d';
-import { REEL_GROUPS } from './reel-exercises.js?v=20261225i';
+import { REEL_GROUPS, resolveReelExerciseId } from './reel-exercises.js?v=20261225j';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -614,7 +614,8 @@ class ZenStillwater {
       }
     } catch (_) {}
 
-    const linkedPattern = this.params.get('pattern');
+    const requestedPattern = this.params.get('pattern');
+    const linkedPattern = this.exerciseView ? resolveReelExerciseId(requestedPattern) : requestedPattern;
     if (this.patternIds.includes(linkedPattern)) {
       this.selectPattern(linkedPattern);
     }

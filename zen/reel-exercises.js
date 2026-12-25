@@ -17,6 +17,14 @@ const reflection = (id, name, steps) => ({
   phases: steps.map(([label, hint]) => step(label, hint, 1))
 });
 
+const REEL_ALIASES = new Map([
+  ['find-a-counterexample', 'notice-the-thought'],
+  ['failure-not-identity', 'notice-the-thought'],
+  ['three-day-affirmation', 'replace-a-put-down']
+]);
+
+export const resolveReelExerciseId = (id) => REEL_ALIASES.get(id) ?? id;
+
 export const REEL_GROUPS = [
   {
     name: 'Breathing & movement',
@@ -148,22 +156,12 @@ export const REEL_GROUPS = [
   {
     name: 'Thoughts, feelings & decisions',
     patterns: [
-      reflection('notice-the-thought', 'Question the “I’m behind” thought', [
-        ['Name it', 'Pick a judgment you’ve noticed: “I’m behind,” “I’m not enough,” or “Something is wrong with me.”'],
+      reflection('notice-the-thought', 'Notice and question a judgment', [
+        ['Name it', 'Pick one judgment you’ve noticed, such as “I’m behind,” “Nobody likes me,” or “I’m a failure.”'],
         ['Rephrase', 'Try “I had a thought that…” Then try “I’m noticing a thought that…”'],
-        ['Question it', 'What’s the evidence? If the thought is about being behind, ask: behind whom, on what schedule, and who made it?'],
-        ['Compare', 'If you’re comparing yourself to someone, is it someone from school, a stranger online, or an imagined version of yourself?'],
+        ['Find the evidence', 'If the thought is “I’m behind,” ask: behind whom, on whose schedule, and who made it? Is the benchmark someone you know, a stranger online, or an imagined version of yourself?'],
+        ['Test the label', 'For “Nobody likes me,” find one counterexample. For “I’m a failure,” name what went wrong without making the event your identity. Use the prompt that fits.'],
         ['Let it be', 'You don’t have to prove the opposite. Let the thought remain without treating it as a fact.']
-      ]),
-      reflection('find-a-counterexample', 'Find one counterexample to “Nobody likes me”', [
-        ['Notice it', 'Try “I’m noticing the thought that nobody likes me.”'],
-        ['One example', 'Think of one person or moment that doesn’t fit that judgment.'],
-        ['Leave it open', 'One counterexample is enough to question the word “nobody.” You don’t have to make the feeling disappear.']
-      ]),
-      reflection('failure-not-identity', 'Separate failing from being a failure', [
-        ['Notice it', 'Try “I’m noticing the thought that I’m a failure.”'],
-        ['Name the event', 'What specifically went wrong? Describe what happened without labeling yourself.'],
-        ['Question the label', 'Does failing at something make it your identity? Let that question sit without forcing an answer.']
       ]),
       reflection('sky-and-clouds', 'Sky & clouds', [
         ['Notice', 'Notice a thought or feeling as it passes. If a meeting comes to mind, notice the memory without replaying it on purpose.'],
@@ -223,13 +221,10 @@ export const REEL_GROUPS = [
         ['Imagine', 'If you genuinely believed you could succeed, what would you do or interpret differently?'],
         ['Try it', 'Pick one small action or one interpretation you can try today.']
       ]),
-      reflection('replace-a-put-down', 'Replace a repeated put-down', [
+      reflection('replace-a-put-down', 'Practice kinder self-talk', [
         ['Catch the line', 'Notice a put-down you often repeat to yourself.'],
-        ['Try a new line', 'Replace it with something kinder that you can believe. Try using it again the next time the put-down comes up.']
-      ]),
-      reflection('three-day-affirmation', 'Revisit an affirmation for three days', [
-        ['Pick a line', 'Try “I deserve good things,” or choose a line that sounds like you.'],
-        ['Say it again', 'Repeat it once today, then revisit it on the next two days. Notice how it feels without expecting it to change the outcome.']
+        ['Try a new line', 'Replace it with something kinder you can believe, such as “I deserve good things.” Use it again when the put-down comes up.'],
+        ['Revisit it', 'If you want to try the three-day version, repeat your new line once today and on each of the next two days. Notice how it feels.']
       ])
     ]
   },
