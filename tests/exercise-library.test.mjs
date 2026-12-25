@@ -26,7 +26,7 @@ function controller(patternSet) {
 
 test('patterns have unique deep links and valid steps', () => {
   assert.equal(new Set(patterns.map(({ id }) => id)).size, patterns.length);
-  assert.deepEqual(REEL_GROUPS.map(({ patterns }) => patterns.length), [11, 7, 14, 5, 8, 1]);
+  assert.deepEqual(REEL_GROUPS.map(({ patterns }) => patterns.length), [11, 7, 17, 7, 12, 1]);
   for (const { id, phases, selfPaced, singleRound } of patterns) {
     assert.match(id, /^[a-z0-9-]+$/);
     assert.ok(phases.length >= 2);
@@ -36,6 +36,32 @@ test('patterns have unique deep links and valid steps', () => {
       assert.ok(!singleRound);
     }
   }
+});
+
+test('final-guide variants are distinct self-paced exercises', () => {
+  const { breathing } = controller(patterns);
+  const additions = {
+    'find-a-counterexample': 'One example',
+    'failure-not-identity': 'Name the event',
+    'let-two-truths-stand': 'Use “and”',
+    'small-action-for-your-mood': 'Match the action',
+    'named-persona': 'Make it concrete',
+    'through-someone-elses-eyes': 'Imagine forgetting',
+    'ask-what-they-remember': 'Ask and listen',
+    'help-without-debt': 'Make it optional',
+    'thanks-for-waiting': 'Say it directly'
+  };
+  let state;
+  breathing.onUpdate((next) => { state = next; });
+  for (const [id, secondStep] of Object.entries(additions)) {
+    breathing.setPattern(id);
+    assert.equal(state.pattern.id, id);
+    assert.equal(state.pattern.selfPaced, true);
+    breathing.toggle();
+    breathing.toggle();
+    assert.equal(state.phase.label, secondStep);
+  }
+  breathing.reset();
 });
 
 test('self-paced steps do not tick or chime, and can go back, finish, and repeat', () => {

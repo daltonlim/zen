@@ -1,4 +1,4 @@
-import { REEL_GROUPS } from '../zen/reel-exercises.js?v=20261225g';
+import { REEL_GROUPS } from '../zen/reel-exercises.js?v=20261225i';
 
 const catalog = document.querySelector('#reel-library');
 const eink = new URLSearchParams(location.search).get('eink') === '1';

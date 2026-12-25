@@ -2,6 +2,7 @@ const step = (label, hint, duration, key = 'move') => ({ label, hint, duration, 
 const inBreath = (hint, seconds = 4) => step('Inhale', hint, seconds, 'inhale');
 const outBreath = (hint, seconds = 6) => step('Exhale', hint, seconds, 'exhale');
 const noseOut = () => outBreath('Breathe slowly out through your nose.');
+const mouthOut = () => outBreath('Breathe gently out through your mouth.');
 const sigh = () => outBreath('Let the breath out through your mouth in a soft sigh.');
 const rest = (seconds = 5) => step('Rest', 'Let your face soften and breathe normally.', seconds);
 const nasalBreath = (hint) => [inBreath(hint), noseOut()];
@@ -24,8 +25,10 @@ export const REEL_GROUPS = [
         step('Alternate', 'Gently alternate between tucking your lips in and making a kissing face.', 15),
         ...nasalBreath('Settle into whichever pose feels comfortable. Breathe in through your nose.'),
         ...nasalBreath('Tuck your lips again, add a small smile, and breathe in through your nose.'),
-        ...mouthSigh('Smile normally and breathe in through your nose.'),
-        ...mouthSigh('Keep the soft smile for one more nasal inhale.')
+        inBreath('Smile normally and breathe in through your nose.'),
+        mouthOut(),
+        inBreath('Keep the soft smile for one more nasal inhale.'),
+        mouthOut()
       ]),
       movement('puffed-lip-palate', 'Puffed lip, tucked lips & palate', [
         step('Try the poses', 'Gently push your lip out, then tuck it in.', 8),
@@ -62,7 +65,8 @@ export const REEL_GROUPS = [
         outBreath('Let the breath out comfortably.'),
         ...nasalBreath('Touch your tongue to the inside of your right cheek and inhale through your nose.'),
         ...nasalBreath('Move your tongue to your left cheek and take a nasal inhale.'),
-        ...mouthSigh('Relax your tongue. If comfortable, close your eyes and inhale through your nose.')
+        inBreath('Relax your tongue. If comfortable, close your eyes and inhale through your nose.'),
+        mouthOut()
       ]),
       movement('tongue-cheeks-left', 'Tongue and cheeks: left-first variation', [
         inBreath('Put your tongue behind your teeth and breathe in through your mouth.'),
@@ -71,7 +75,7 @@ export const REEL_GROUPS = [
         outBreath('Let the breath out comfortably.'),
         ...nasalBreath('Move your tongue to your left cheek and inhale through your nose.'),
         ...nasalBreath('Move your tongue to your right cheek and inhale through your nose.'),
-        ...mouthSigh('Relax your tongue and inhale gently. If a brief pause feels natural, take it without forcing.')
+        ...mouthSigh('Relax your tongue and inhale through your nose. Pause briefly only if it feels natural; there’s no count to match.')
       ]),
       movement('tongue-mouth-sweep', 'Tongue sweep around the mouth', [
         step('Front of teeth', 'Sweep your tongue along the front of your upper teeth, then the lower teeth.', 15),
@@ -106,7 +110,7 @@ export const REEL_GROUPS = [
         ['Sounds', 'Find three sounds around you. Take your time.'],
         ['Objects', 'Look away from the screen and find three objects. Name them silently if you like.'],
         ['Clothing', 'Notice how fabric feels against your torso and what you can feel around your feet.'],
-        ['Check in', 'Take one comfortable breath. Do you feel more present than when you started?']
+        ['Check in', 'Take a comfortable breath in through your nose, then exhale. Do you feel more present than when you started?']
       ]),
       reflection('thumb-index', 'Thumb–index attention switch', [
         ['Texture', 'Rub your thumb and index finger together. Notice the texture and ridges.'],
@@ -148,7 +152,18 @@ export const REEL_GROUPS = [
         ['Name it', 'Pick a judgment you’ve noticed: “I’m behind,” “I’m not enough,” or “Something is wrong with me.”'],
         ['Rephrase', 'Try “I had a thought that…” Then try “I’m noticing a thought that…”'],
         ['Question it', 'What’s the evidence? If the thought is about being behind, ask: behind whom, on what schedule, and who made it?'],
+        ['Compare', 'If you’re comparing yourself to someone, is it someone from school, a stranger online, or an imagined version of yourself?'],
         ['Let it be', 'You don’t have to prove the opposite. Let the thought remain without treating it as a fact.']
+      ]),
+      reflection('find-a-counterexample', 'Find one counterexample to “Nobody likes me”', [
+        ['Notice it', 'Try “I’m noticing the thought that nobody likes me.”'],
+        ['One example', 'Think of one person or moment that doesn’t fit that judgment.'],
+        ['Leave it open', 'One counterexample is enough to question the word “nobody.” You don’t have to make the feeling disappear.']
+      ]),
+      reflection('failure-not-identity', 'Separate failing from being a failure', [
+        ['Notice it', 'Try “I’m noticing the thought that I’m a failure.”'],
+        ['Name the event', 'What specifically went wrong? Describe what happened without labeling yourself.'],
+        ['Question the label', 'Does failing at something make it your identity? Let that question sit without forcing an answer.']
       ]),
       reflection('sky-and-clouds', 'Sky & clouds', [
         ['Notice', 'Notice a thought or feeling as it passes. If a meeting comes to mind, notice the memory without replaying it on purpose.'],
@@ -165,6 +180,11 @@ export const REEL_GROUPS = [
         ['Feel it', 'Give the feeling space without assuming it tells you what to do.'],
         ['Choose', 'Pick a response that fits your values. Feeling angry needn’t mean yelling; jealousy needn’t mean controlling anyone.']
       ]),
+      reflection('let-two-truths-stand', 'Let two truths stand', [
+        ['Find both sides', 'Name two feelings or truths that seem to pull in different directions.'],
+        ['Use “and”', 'Put them in one sentence: “I grieve what I lost, and I’m grateful for what’s left.” Or try “I can be generous and keep firm boundaries.”'],
+        ['Let both be', 'Notice what it’s like to hold both sides without making one cancel the other.']
+      ]),
       reflection('check-the-replay', 'Ask what the replay is doing', [
         ['Pick an event', 'Think of a past event you keep replaying. Has any replay changed what happened?'],
         ['Get curious', 'What might the replay be doing instead? Is there a feeling or surprise it’s trying to protect you from?'],
@@ -177,7 +197,7 @@ export const REEL_GROUPS = [
       ]),
       reflection('name-the-fear', 'Name the fear, then answer it', [
         ['Name it', 'What are you actually afraid of: rejection, failure, judgment, or making a mistake?'],
-        ['Answer it', 'Respond to that fear specifically. A mistake might show you what to learn; other people may judge either choice.'],
+        ['Answer it', 'Respond to that fear specifically. Rejection happens to others too; a mistake can show you what to learn; people may judge either choice.'],
         ['Keep perspective', 'The risk doesn’t have to disappear. What could you do if it happens?']
       ]),
       reflection('remove-the-scoreboard', 'Remove the scoreboard', [
@@ -218,7 +238,12 @@ export const REEL_GROUPS = [
     patterns: [
       reflection('next-opportunity', 'Reset at the next opportunity', [
         ['Name the miss', 'Pick one thing you missed or wish you’d handled differently. State what happened without judging the whole day.'],
-        ['Next chance', 'When is the next opportunity? Decide what you’ll do or say differently then.']
+        ['Next chance', 'If you missed a gym session, plan the next one. If you regret what you said in a meeting, decide what you’ll say differently next time.']
+      ]),
+      reflection('small-action-for-your-mood', 'Choose one small action for your mood', [
+        ['Notice', 'Do things feel out of your control, are you close to giving up, or do you feel overloaded?'],
+        ['Match the action', 'If things feel out of control, organize one small thing. If you feel like giving up, recall a specific success. If you feel overloaded, do one simple task you enjoy.'],
+        ['Try one', 'Try just the action that fits. It doesn’t have to fix the whole day.']
       ]),
       reflection('delay-the-verdict', 'Delay the verdict on a setback', [
         ['Pause the verdict', 'Before deciding it was a disaster, try “Maybe, maybe not.”'],
@@ -236,8 +261,13 @@ export const REEL_GROUPS = [
       ]),
       reflection('as-if-cue', 'Use an “as if” cue for an ordinary task', [
         ['Pick a task', 'Choose one familiar activity, like brushing your teeth, reading, or visiting family.'],
-        ['Give it a cue', 'Brush as if the dentist were watching, or read as if the next chapter held an answer you wanted. Pick a cue that fits.'],
+        ['Give it a cue', 'Brush as if the dentist were watching, read as if the next chapter held the answer, or visit your parents as if it were your last Sunday together.'],
         ['Try it', 'Do the activity and notice what the cue changes.']
+      ]),
+      reflection('named-persona', 'Name a version of yourself for pressure', [
+        ['Give it a name', 'Picture a version of yourself you’d like to draw on under pressure. Give that version a name.'],
+        ['Make it concrete', 'How would they speak, think, and carry themselves?'],
+        ['Use it under pressure', 'When pressure hits, ask how that version of you would handle the next moment. Try one small action.']
       ])
     ]
   },
@@ -277,8 +307,25 @@ export const REEL_GROUPS = [
         ['Reach out', 'Think of someone you’d miss and send them a simple message today, if you want to reconnect.'],
         ['Reply on your terms', 'When you see a message and have time, reply without matching their delay just to look less interested.']
       ]),
+      reflection('through-someone-elses-eyes', 'See yourself through someone who knows you', [
+        ['Think of someone', 'Choose someone who knows the small details about you.'],
+        ['Imagine forgetting', 'If you’d forgotten who you were, what would you want them to remind you of?'],
+        ['Their answer', 'What do you think they’d actually say? Notice how it compares with what you hoped to hear.']
+      ]),
+      reflection('ask-what-they-remember', 'Ask what someone will never forget', [
+        ['Choose someone', 'Think of someone you’ve known for at least three years.'],
+        ['Ask and listen', 'Ask “What’s something I’ve done that you’ll never forget?” Give them time to answer.']
+      ]),
+      reflection('help-without-debt', 'Make clear that help isn’t a debt', [
+        ['Say why', 'After helping someone, tell them why you chose to: “I knew it mattered to you.”'],
+        ['Make it optional', 'Say they don’t owe you anything. If they can help you someday, that’s welcome; if they can’t, that’s okay too.']
+      ]),
+      reflection('thanks-for-waiting', 'Thank the person who waited', [
+        ['Acknowledge the time', 'When you’re late, recognize that the other person gave up some of their time.'],
+        ['Say it directly', 'Say “Thanks for waiting.”']
+      ]),
       reflection('ask-about-interest', 'Ask how someone shows interest', [
-        ['Start generally', 'Ask whether they usually show their interest in someone or tend to keep it to themselves.'],
+        ['Start generally', 'For the “firefighter” prompt, ask whether they usually show their interest in someone or keep it to themselves.'],
         ['Listen to the example', 'Notice how they describe it and whether they bring you into the example. Take it as a conversation, not proof of attraction.']
       ])
     ]

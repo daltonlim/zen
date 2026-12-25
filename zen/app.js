@@ -9,7 +9,7 @@
 import { MeditationAudioEngine, MUSIC_TRACKS, CHIME_STYLES } from '../js/audio-engine.js';
 import { BreathingController } from '../js/breathing.js?v=20261225g';
 import { EXERCISE_PATTERNS } from './exercise-patterns.js?v=20261225d';
-import { REEL_GROUPS } from './reel-exercises.js?v=20261225g';
+import { REEL_GROUPS } from './reel-exercises.js?v=20261225i';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
